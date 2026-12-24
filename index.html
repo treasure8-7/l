@@ -1,0 +1,2626 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>EBiDAN PRODUCE</title>
+<style>
+  :root {
+    --bg: #070a14;
+    --bg-card: rgba(18, 24, 44, 0.88);
+    --line: rgba(255, 255, 255, 0.13);
+    --line-strong: rgba(255, 255, 255, 0.24);
+    --text: #f8fafc;
+    --text-dim: #94a3b8;
+    --pink: #ff4fa3;
+    --pink-glow: rgba(255, 79, 163, 0.35);
+    --cyan: #22d3ee;
+    --violet: #a78bfa;
+    --gold: #facc15;
+    --green: #34d399;
+    --orange: #f97316;
+    --red: #f43f5e;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255, 79, 163, 0.18), transparent 36%),
+      radial-gradient(circle at 85% 12%, rgba(34, 211, 238, 0.16), transparent 34%),
+      radial-gradient(circle at 50% 90%, rgba(167, 139, 250, 0.16), transparent 40%),
+      #060913;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .hidden { display: none !important; }
+  button { font-family: inherit; cursor: pointer; border: none; outline: none; transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease; }
+  button:active:not(:disabled) { transform: scale(0.96); }
+  button:disabled { opacity: 0.48; cursor: not-allowed; }
+  input, textarea, select { font-family: inherit; color: var(--text); background: rgba(255,255,255,0.08); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; outline: none; }
+  input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
+  select option { background: #0f172a; color: #f8fafc; }
+
+  #app-shell {
+    max-width: 520px;
+    margin: 0 auto;
+    min-height: 100vh;
+    position: relative;
+    padding: 0 12px 92px;
+  }
+
+  #confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 220; }
+
+  @keyframes penaltyFlashAnim { 0% { background-color: rgba(244, 63, 94, 0.36); } 100% { background-color: transparent; } }
+  .penalty-flash { animation: penaltyFlashAnim 0.3s ease-out; }
+  @keyframes fadeUp { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.92); } 100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+  .penalty-pill {
+    position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 210;
+    padding: 8px 18px; border-radius: 999px;
+    background: linear-gradient(135deg, #e11d48, #be123c); color: #fff;
+    font-size: 14px; font-weight: 900; box-shadow: 0 8px 24px rgba(225, 29, 72, 0.55);
+    pointer-events: none; animation: fadeUp 0.2s ease both;
+  }
+
+  #toast {
+    position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%); z-index: 205;
+    max-width: 90vw; padding: 10px 18px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.96); border: 1.5px solid var(--cyan);
+    color: #fff; font-size: 13px; font-weight: 800; text-align: center;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.5); pointer-events: none;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+    margin-bottom: 12px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    background: rgba(255,255,255,0.08); border: 1px solid var(--line); color: var(--text);
+  }
+  .b-pink { background: rgba(255,79,163,0.18); border-color: rgba(255,79,163,0.55); color: #fbcfe8; }
+  .b-cyan { background: rgba(34,211,238,0.16); border-color: rgba(34,211,238,0.55); color: #a5f3fc; }
+  .b-violet { background: rgba(167,139,250,0.18); border-color: rgba(167,139,250,0.55); color: #ddd6fe; }
+  .b-gold { background: rgba(250,204,21,0.16); border-color: rgba(250,204,21,0.5); color: #fef08a; }
+  .b-green { background: rgba(52,211,153,0.16); border-color: rgba(52,211,153,0.5); color: #a7f3d0; }
+  .b-red { background: rgba(244,63,94,0.2); border-color: rgba(244,63,94,0.55); color: #fecdd3; }
+  .b-lock { background: rgba(148,163,184,0.12); border-color: rgba(148,163,184,0.28); color: #94a3b8; }
+
+  .role-badge { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 900; }
+  .role-leader { background: rgba(250,204,21,0.22); border: 1px solid rgba(250,204,21,0.65); color: #fef08a; }
+  .role-center { background: rgba(255,79,163,0.24); border: 1px solid rgba(255,79,163,0.7); color: #fbcfe8; }
+
+  .btn-primary { background: linear-gradient(135deg, #ff4fa3, #d946ef); color: #fff; font-weight: 900; padding: 12px 16px; border-radius: 14px; box-shadow: 0 6px 20px rgba(255, 79, 163, 0.35); }
+  .btn-cyan { background: linear-gradient(135deg, #06b6d4, #3b82f6); color: #fff; font-weight: 900; padding: 12px 16px; border-radius: 14px; box-shadow: 0 6px 20px rgba(34, 211, 238, 0.3); }
+  .btn-gold { background: linear-gradient(135deg, #f59e0b, #eab308); color: #111827; font-weight: 900; padding: 12px 16px; border-radius: 14px; box-shadow: 0 6px 18px rgba(245, 158, 11, 0.3); }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1.5px solid var(--line); color: #e2e8f0; font-weight: 800; padding: 10px 14px; border-radius: 12px; }
+  .btn-danger { background: rgba(244,63,94,0.22); border: 1.5px solid rgba(244,63,94,0.6); color: #fecdd3; font-weight: 800; padding: 10px 14px; border-radius: 12px; }
+  .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 10px; }
+
+  .bar-track { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--pink)); transition: width 0.25s ease; }
+  .timer-track { width: 100%; height: 8px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+  .timer-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.08s linear; }
+  .timer-fill.warn { background: linear-gradient(90deg, #fb7185, #e11d48); }
+
+  /* Title Screen */
+  #screen-title { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 28px 14px; text-align: center; }
+  .title-logo {
+    font-size: 42px; font-weight: 900; letter-spacing: 0.04em; line-height: 1.04;
+    background: linear-gradient(135deg, #fff 10%, #ff7ec3 55%, #67e8f9 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 0 36px rgba(255, 79, 163, 0.35); margin: 10px 0 6px;
+  }
+  .save-preview {
+    width: 100%; max-width: 400px; text-align: left;
+    background: rgba(15, 23, 42, 0.88); border: 1.5px solid rgba(34,211,238,0.45);
+    border-radius: 16px; padding: 14px; margin: 16px 0 12px;
+  }
+
+  /* Roster Screen */
+  #screen-roster { padding-top: 14px; }
+  .roster-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 44vh; overflow-y: auto; padding-right: 4px; }
+  .mem-pick {
+    background: rgba(255,255,255,0.05); border: 1.5px solid var(--line);
+    border-radius: 13px; padding: 9px 10px; text-align: left; color: #fff;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .mem-pick.selected { background: rgba(255,79,163,0.18); border-color: var(--pink); box-shadow: 0 0 14px rgba(255,79,163,0.28); }
+  .g-tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 900; color: #fff; width: fit-content; }
+  .filter-scroll { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 8px; scrollbar-width: none; }
+  .filter-scroll::-webkit-scrollbar { display: none; }
+  .filter-pill {
+    white-space: nowrap; padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    background: rgba(255,255,255,0.07); border: 1px solid var(--line); color: #cbd5e1;
+  }
+  .filter-pill.active { background: var(--pink); border-color: var(--pink); color: #fff; }
+
+  /* HUD Header */
+  .hud {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(9, 13, 26, 0.92); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 12px; margin: 0 -12px 12px;
+  }
+  .hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hud-sub { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+
+  .warn-banner {
+    background: linear-gradient(135deg, rgba(244,63,94,0.22), rgba(245,158,11,0.18));
+    border: 1.5px solid rgba(251,113,133,0.65);
+    border-radius: 14px; padding: 10px 12px; margin-bottom: 12px;
+    font-size: 12px; line-height: 1.5;
+  }
+
+  /* Solo Panel */
+  .solo-panel { border: 1.5px solid rgba(255, 79, 163, 0.48); box-shadow: 0 0 24px rgba(255, 79, 163, 0.14), inset 0 0 20px rgba(255, 79, 163, 0.05); }
+  .solo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  @media (max-width: 390px) { .solo-grid { grid-template-columns: 1fr; } }
+  .solo-card {
+    background: rgba(15, 21, 40, 0.92); border: 1.5px solid rgba(255,255,255,0.13);
+    border-radius: 14px; padding: 10px; text-align: left; color: #fff;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  }
+  .solo-card:hover:not(:disabled) { border-color: var(--cyan); background: rgba(34,211,238,0.1); }
+  .solo-card.highlight-tiktok { border-color: var(--pink); background: linear-gradient(135deg, rgba(255,79,163,0.2), rgba(15,21,40,0.95)); box-shadow: 0 0 16px rgba(255,79,163,0.28); }
+  .solo-card.locked { opacity: 0.46; filter: grayscale(0.5); }
+  .solo-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; font-size: 12.5px; font-weight: 900; }
+  .solo-tag { font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; white-space: nowrap; background: rgba(34,211,238,0.18); border: 1px solid rgba(34,211,238,0.5); color: #a5f3fc; }
+  .solo-card.highlight-tiktok .solo-tag { background: rgba(255,79,163,0.28); border-color: var(--pink); color: #fbcfe8; }
+  .solo-card.locked .solo-tag { background: rgba(148,163,184,0.15); border-color: rgba(148,163,184,0.3); color: #94a3b8; }
+
+  .sub-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .sub-tab { flex: 1; padding: 8px 6px; border-radius: 11px; font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,0.06); border: 1px solid var(--line); color: #cbd5e1; }
+  .sub-tab.active { background: linear-gradient(135deg, rgba(34,211,238,0.26), rgba(255,79,163,0.24)); border-color: var(--cyan); color: #fff; }
+
+  /* Group Chat (+KIRARI) */
+  .chat-wrap { display: flex; flex-direction: column; height: calc(100vh - 196px); min-height: 430px; background: rgba(11, 16, 30, 0.94); border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .chat-head { padding: 10px 12px; background: rgba(18, 24, 44, 0.96); border-bottom: 1px solid var(--line); }
+  .chat-head-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .chat-member-bar { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px; scrollbar-width: none; }
+  .chat-member-bar::-webkit-scrollbar { display: none; }
+  .chat-mem-chip { white-space: nowrap; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(255,255,255,0.07); border: 1px solid var(--line); color: #cbd5e1; }
+  .chat-mem-chip.active { background: linear-gradient(135deg, #ea580c, #f97316); border-color: #fdba74; color: #fff; box-shadow: 0 0 10px rgba(249,115,22,0.4); }
+  .fan-pills { display: flex; gap: 6px; overflow-x: auto; margin-top: 7px; scrollbar-width: none; }
+  .fan-pills::-webkit-scrollbar { display: none; }
+  .fan-pill { white-space: nowrap; font-size: 10.5px; font-weight: 900; padding: 3px 9px; border-radius: 999px; color: #fff; }
+  .chat-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .msg-row { display: flex; gap: 8px; align-items: flex-end; max-width: 90%; }
+  .msg-row.me { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-ava { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; color: #fff; }
+  .msg-col { display: flex; flex-direction: column; gap: 2px; }
+  .msg-name { font-size: 10px; color: var(--text-dim); font-weight: 700; }
+  .msg-row.me .msg-name { text-align: right; color: #fdba74; }
+  .msg-bubble { padding: 9px 12px; border-radius: 15px; font-size: 12.5px; line-height: 1.45; word-break: break-word; }
+  .msg-row.fan .msg-bubble { background: #263047; color: #f8fafc; border-bottom-left-radius: 4px; }
+  .msg-row.me .msg-bubble { background: linear-gradient(135deg, #ea580c, #f97316); color: #fff; border-bottom-right-radius: 4px; font-weight: 700; }
+  .chat-foot { padding: 10px; background: rgba(18, 24, 44, 0.98); border-top: 1px solid var(--line); }
+  .chat-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 7px 0; }
+  .chat-choice-card { background: rgba(255,255,255,0.06); border: 1.5px solid rgba(251,146,60,0.45); border-radius: 11px; padding: 7px 8px; color: #fff; font-size: 11px; line-height: 1.35; text-align: left; }
+  .chat-choice-card:hover { background: rgba(249,115,22,0.2); }
+  .chat-input-row { display: flex; gap: 6px; }
+  .chat-input-row input { flex: 1; padding: 9px 11px; font-size: 12.5px; border-radius: 999px; }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 520px; z-index: 60;
+    background: rgba(8, 12, 24, 0.96); backdrop-filter: blur(16px);
+    border-top: 1px solid var(--line);
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  .nav-btn { background: transparent; color: var(--text-dim); padding: 6px 2px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 800; }
+  .nav-btn .ico { font-size: 18px; }
+  .nav-btn.active { background: rgba(255,79,163,0.18); color: #fff; border: 1px solid rgba(255,79,163,0.45); }
+
+  /* Modals */
+  .modal-backdrop { position: fixed; inset: 0; z-index: 120; background: rgba(3, 6, 14, 0.82); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .modal-box { width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; background: linear-gradient(180deg, #131a30, #0d1222); border: 1.5px solid var(--line-strong); border-radius: 22px; padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+
+  /* TODAY'S STAMP Planner */
+  .planner-card { background: #fbf4e4; color: #1e293b; border-radius: 20px; padding: 16px 12px; border: 3px solid #e6d6b5; box-shadow: 0 10px 26px rgba(0,0,0,0.35); margin: 12px 0 14px; }
+  .planner-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 900; color: #64748b; margin-bottom: 10px; padding: 0 4px; }
+  .planner-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .stamp-box { background: #fffdf7; border: 2px dashed #cbd5e1; border-radius: 12px; min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 900; color: #475569; }
+  .stamp-box.today { border: 2.5px solid #f43f5e; background: #fff1f2; color: #be123c; box-shadow: 0 0 12px rgba(244,63,94,0.35); }
+  .stamp-box.stamped { border: 2px solid #f472b6; background: #fdf2f8; color: #db2777; }
+  @keyframes stampPop { 0% { transform: scale(2.2) rotate(-18deg); opacity: 0; } 60% { transform: scale(0.92) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+  .stamp-mark { font-size: 20px; line-height: 1; animation: stampPop 0.35s ease; }
+
+  /* Weekly Calendar */
+  .week-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 10px 0 12px; }
+  .week-cal-cell { background: rgba(255,255,255,0.05); border: 1.5px solid var(--line); border-radius: 11px; padding: 7px 2px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 62px; justify-content: center; }
+  .week-cal-cell.today { border-color: var(--cyan); background: rgba(34,211,238,0.14); box-shadow: 0 0 10px rgba(34,211,238,0.22); }
+  .week-cal-cell.job-done { border-color: rgba(52,211,153,0.55); background: rgba(52,211,153,0.12); }
+  .week-cal-cell.job-pending { border-color: rgba(255,79,163,0.55); background: rgba(255,79,163,0.12); }
+  .week-cal-wd { font-size: 11px; font-weight: 900; color: #e2e8f0; }
+  .week-cal-tag { font-size: 9px; font-weight: 800; line-height: 1.15; }
+
+  /* Minigames */
+  .step-seq { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 12px 0; min-height: 46px; }
+  .step-cell { width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.08); border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; }
+  .step-cell.ok { background: rgba(52,211,153,0.22); border-color: var(--green); }
+  .step-cell.ng { background: rgba(244,63,94,0.26); border-color: var(--red); }
+  .dpad { display: grid; grid-template-columns: repeat(3, 68px); gap: 8px; justify-content: center; margin: 12px auto; }
+  .dpad-btn { height: 58px; border-radius: 14px; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.22); color: #fff; font-size: 24px; font-weight: 900; }
+
+  .mirror-stage { padding: 16px 12px; border-radius: 18px; margin: 10px 0; background: radial-gradient(circle at 50% 40%, rgba(167,139,250,0.24), rgba(15,23,42,0.95)); border: 2px solid rgba(255,255,255,0.2); }
+  .mirror-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 900; margin-bottom: 6px; }
+  .mirror-badge.same { background: rgba(34,211,238,0.22); border: 1.5px solid var(--cyan); color: #a5f3fc; }
+  .mirror-badge.flip { background: rgba(255,79,163,0.26); border: 1.5px solid var(--pink); color: #fbcfe8; }
+  .mirror-pose-ico { font-size: 56px; line-height: 1.1; margin: 4px 0; }
+  .mirror-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  .mirror-btn { padding: 12px 8px; border-radius: 14px; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.24); color: #fff; font-size: 13.5px; font-weight: 900; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+
+  .taiko-canvas { width: 100%; height: 150px; background: #0f172a; border-radius: 14px; border: 2px solid var(--line); display: block; }
+  .taiko-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .taiko-btn { padding: 16px; border-radius: 16px; font-size: 16px; font-weight: 900; color: #fff; }
+  .taiko-btn.don { background: linear-gradient(135deg, #f43f5e, #e11d48); }
+  .taiko-btn.ka { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+  .taiko-btn.hit { transform: scale(0.93); filter: brightness(1.3); }
+
+  .tt-choice-btn { width: 100%; padding: 11px 12px; border-radius: 12px; margin-bottom: 7px; background: rgba(255,255,255,0.08); border: 1.5px solid var(--line); color: #fff; font-size: 13px; font-weight: 800; text-align: left; }
+  .tt-choice-btn:hover { border-color: var(--cyan); background: rgba(34,211,238,0.16); }
+
+  .photo-arena { position: relative; width: 100%; height: 220px; border-radius: 16px; overflow: hidden; background: radial-gradient(circle at 50% 45%, #1e293b, #090d16); border: 2px solid var(--line); margin: 10px 0; cursor: crosshair; }
+  .photo-target { position: absolute; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,79,163,0.28); border: 3px solid var(--pink); display: flex; align-items: center; justify-content: center; font-size: 26px; transform: translate(-50%, -50%); box-shadow: 0 0 18px var(--pink-glow); }
+
+  .reflex-pad { width: 100%; height: 140px; border-radius: 18px; margin: 10px 0; font-size: 22px; font-weight: 900; color: #fff; border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .reflex-pad.wait { background: #1e293b; }
+  .reflex-pad.go { background: linear-gradient(135deg, #10b981, #059669); border-color: #6ee7b7; }
+  .reflex-pad.dummy { background: linear-gradient(135deg, #e11d48, #be123c); border-color: #fda4af; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .form-cell { height: 64px; border-radius: 14px; background: rgba(255,255,255,0.08); border: 2px solid var(--line); color: #fff; font-size: 16px; font-weight: 900; }
+  .form-cell.target { border-color: var(--gold); background: rgba(250,204,21,0.22); }
+  .form-cell.ok { border-color: var(--green); background: rgba(52,211,153,0.26); }
+  .form-cell.ng { border-color: var(--red); background: rgba(244,63,94,0.28); }
+
+  /* Moving Photo Target & Flash */
+  .photo-target { transition: width 0.2s, height 0.2s; touch-action: manipulation; }
+  .photo-flash {
+    position: absolute; inset: 0; background: #fff; pointer-events: none; z-index: 15;
+    animation: ttShutter 0.28s ease-out forwards;
+  }
+
+  /* Breathing Timing Bar */
+  .breath-gauge {
+    position: relative; width: 100%; height: 22px; border-radius: 999px;
+    background: rgba(255,255,255,0.09); border: 1.5px solid var(--line-strong);
+    overflow: hidden; margin: 12px 0 6px;
+  }
+  .breath-zone-good { position: absolute; top: 0; bottom: 0; left: 25%; width: 50%; background: rgba(52,211,153,0.26); }
+  .breath-zone-perfect { position: absolute; top: 0; bottom: 0; left: 40%; width: 20%; background: rgba(110,231,183,0.62); box-shadow: 0 0 12px rgba(110,231,183,0.6); }
+  .breath-cursor {
+    position: absolute; top: 2px; bottom: 2px; width: 10px; border-radius: 999px;
+    background: #fff; box-shadow: 0 0 12px #fff, 0 0 18px var(--cyan);
+    transform: translateX(-50%); left: 50%;
+  }
+  @keyframes gentleShake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+  .shake-soft { animation: gentleShake 0.26s ease; }
+
+  /* Solo Result Speech Bubble */
+  .solo-bubble {
+    position: relative; background: rgba(255,255,255,0.08);
+    border: 1.5px solid rgba(34,211,238,0.45); border-radius: 16px;
+    padding: 12px 14px; text-align: left; font-size: 13px; line-height: 1.55;
+    margin: 10px 0 12px;
+  }
+  .solo-bubble::before {
+    content: ""; position: absolute; top: -8px; left: 26px;
+    border-width: 0 8px 8px 8px; border-style: solid;
+    border-color: transparent transparent rgba(34,211,238,0.45) transparent;
+  }
+
+  .list-scroll { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; }
+  .log-item { background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; font-size: 12px; line-height: 1.45; }
+
+  /* Member Stats Modal & Card */
+  .mem-card-btn {
+    width: 100%; text-align: left; color: #fff;
+    background: rgba(255,255,255,0.05); border: 1.5px solid var(--line);
+    border-radius: 12px; padding: 8px; display: block;
+  }
+  .mem-card-btn:hover { border-color: var(--cyan); background: rgba(34,211,238,0.08); }
+  .mini-stat-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; font-size: 9.8px; color: #cbd5e1; font-weight: 800; }
+  .stat-row { margin-bottom: 10px; }
+  .stat-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 900; margin-bottom: 4px; }
+  .stat-bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+  .stat-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .stat-kpi { background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 13px; padding: 10px; text-align: center; }
+
+  /* Authentic Vertical TikTok LIVE */
+  .tt-modal-box {
+    width: 100%; max-width: 390px; padding: 0; overflow: hidden;
+    background: #000; border: 2px solid rgba(255,255,255,0.22); border-radius: 26px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.85);
+  }
+  .tt-live-stage {
+    position: relative; width: 100%; height: 590px; max-height: 86vh;
+    background:
+      radial-gradient(circle at 50% 28%, rgba(255,79,163,0.42), transparent 52%),
+      radial-gradient(circle at 20% 78%, rgba(34,211,238,0.26), transparent 50%),
+      linear-gradient(180deg, #1b1026 0%, #090b16 58%, #04050a 100%);
+    overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .tt-topbar {
+    position: relative; z-index: 10; display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 12px 8px; background: linear-gradient(180deg, rgba(0,0,0,0.68), transparent);
+  }
+  .tt-host-pill {
+    display: flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px;
+    background: rgba(0,0,0,0.46); backdrop-filter: blur(8px); border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+  }
+  .tt-host-ava {
+    width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #fe2c55, #25f4ee);
+  }
+  .tt-live-badge {
+    background: #fe2c55; color: #fff; font-size: 9.5px; font-weight: 900; padding: 2px 6px; border-radius: 6px;
+    letter-spacing: 0.05em; animation: ttPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes ttPulse { 0%,100%{opacity:1;} 50%{opacity:0.65;} }
+  .tt-follow-btn {
+    background: #fe2c55; color: #fff; font-size: 10.5px; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+  }
+  .tt-viewer-pill {
+    background: rgba(0,0,0,0.48); backdrop-filter: blur(8px); border-radius: 999px;
+    padding: 4px 9px; font-size: 11px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 4px;
+  }
+  .tt-center-actor {
+    position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
+    text-align: center; pointer-events: none; z-index: 4; width: 90%;
+  }
+  .tt-avatar-big {
+    width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 46px;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.28), rgba(254,44,85,0.45));
+    border: 3px solid rgba(255,255,255,0.75); box-shadow: 0 0 34px rgba(254,44,85,0.55);
+  }
+  .tt-timer-wrap { position: relative; z-index: 10; padding: 0 12px; }
+  .tt-hearts-layer { position: absolute; right: 12px; bottom: 130px; width: 70px; height: 220px; pointer-events: none; z-index: 7; overflow: hidden; }
+  .tt-float-heart {
+    position: absolute; bottom: 0; font-size: 20px; animation: floatHeart 1.8s ease-out forwards;
+  }
+  @keyframes floatHeart {
+    0% { opacity: 1; transform: translate(0, 0) scale(0.8); }
+    100% { opacity: 0; transform: translate(var(--dx, -12px), -190px) scale(1.35); }
+  }
+  .tt-bottom-panel {
+    position: relative; z-index: 10; padding: 10px 12px 12px;
+    background: linear-gradient(0deg, rgba(0,0,0,0.92) 55%, rgba(0,0,0,0.35) 88%, transparent 100%);
+  }
+  .tt-scroll-feed {
+    display: flex; flex-direction: column; gap: 4px; max-height: 92px; overflow: hidden;
+    margin-bottom: 8px; pointer-events: none;
+  }
+  .tt-feed-line {
+    background: rgba(0,0,0,0.42); backdrop-filter: blur(4px); border-radius: 10px;
+    padding: 4px 8px; font-size: 11px; line-height: 1.3; width: fit-content; max-width: 92%;
+  }
+  .tt-feed-line b { color: #67e8f9; margin-right: 4px; }
+  .tt-main-comment {
+    background: rgba(255,255,255,0.14); backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(254,44,85,0.65); border-radius: 13px;
+    padding: 8px 11px; font-size: 13px; font-weight: 900; margin-bottom: 8px; text-align: left;
+  }
+  .tt-live-actions { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+  .tt-icon-btn {
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+    color: #fff; border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 900;
+  }
+  .tt-icon-btn.heart { background: rgba(254,44,85,0.32); border-color: #fe2c55; }
+  .tt-icon-btn.ss { background: linear-gradient(135deg, #25f4ee, #3b82f6); color: #05131f; border: none; }
+  .tt-ss-overlay {
+    position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,0.52); backdrop-filter: blur(2px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px;
+  }
+  .tt-ss-count { font-size: 72px; font-weight: 900; color: #25f4ee; text-shadow: 0 0 28px rgba(37,244,238,0.8); line-height: 1; }
+  .tt-flash {
+    position: absolute; inset: 0; z-index: 40; background: #fff; pointer-events: none; opacity: 0;
+    animation: ttShutter 0.42s ease-out forwards;
+  }
+  @keyframes ttShutter { 0% { opacity: 0.96; } 100% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+<div id="toast" class="hidden"></div>
+
+<div id="app-shell">
+  <!-- ============ 1. TITLE SCREEN ============ -->
+  <section id="screen-title">
+    <span class="badge b-pink">✨ IDOL PRODUCING &amp; MINIGAME</span>
+    <div class="title-logo">EBiDAN<br>PRODUCE</div>
+    <p style="margin:4px 0 0;font-size:12.5px;color:var(--text-dim);">全10グループ・70人から推しだけのオリジナルグループをプロデュース！</p>
+
+    <div id="title-save-preview" class="save-preview hidden"></div>
+
+    <div style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;margin-top:14px;">
+      <button id="btn-continue" class="btn-cyan hidden" style="padding:14px;font-size:15px;" onclick="continueSavedGame()">▶ 続きから</button>
+      <button class="btn-primary" style="padding:14px;font-size:15px;" onclick="openRosterNewGroup()">✨ 始めから</button>
+      <button id="btn-title-switch" class="btn-ghost hidden" onclick="openSwitchGroupModal(true)">🔄 グループ切替</button>
+    </div>
+  </section>
+
+  <!-- ============ 2. 70-MEMBER ROSTER SCREEN ============ -->
+  <section id="screen-roster" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span class="badge b-cyan">🌟 全10グループ・70人</span>
+        <button class="btn-ghost btn-sm" onclick="backToTitle()">タイトルへ</button>
+      </div>
+      <h2 style="margin:8px 0 4px;font-size:19px;font-weight:900;">オリジナルグループ結成</h2>
+      <p style="margin:0 0 10px;font-size:11.5px;color:var(--text-dim);">好きなメンバーを3〜9人選んで、グループ名・リーダー・センターを決めよう！</p>
+
+      <input id="roster-group-name" type="text" maxlength="20" placeholder="グループ名（例：EBiDAN DREAM）" style="width:100%;margin-bottom:8px;font-weight:800;">
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input id="roster-search" type="text" placeholder="名前で検索..." oninput="renderRoster()" style="flex:1;padding:8px 10px;font-size:12px;">
+        <button class="btn-gold btn-sm" onclick="pickRandomFive()">🎲 おまかせ5人</button>
+        <button class="btn-ghost btn-sm" onclick="clearRosterSelection()">リセット</button>
+      </div>
+
+      <div id="roster-filters" class="filter-scroll"></div>
+      <div id="roster-selected-info" style="font-size:12px;font-weight:800;margin:6px 0 8px;color:var(--cyan);"></div>
+      <div id="roster-grid" class="roster-grid"></div>
+
+      <div style="margin-top:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,0.05);border:1.5px solid var(--line);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:12.5px;font-weight:900;">👑 リーダー ＆ ⭐ センター決定</span>
+          <button class="btn-gold btn-sm" onclick="autoPickRoles()">🎲 おまかせ決定</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <div style="font-size:10.5px;color:#fef08a;font-weight:800;margin-bottom:3px;">👑 リーダー（体力軽減・トークUP）</div>
+            <select id="roster-leader-select" style="width:100%;padding:7px 8px;font-size:12px;"></select>
+          </div>
+          <div>
+            <div style="font-size:10.5px;color:#fbcfe8;font-weight:800;margin-bottom:3px;">⭐ センター（ファン増加UP）</div>
+            <select id="roster-center-select" style="width:100%;padding:7px 8px;font-size:12px;"></select>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" style="width:100%;margin-top:12px;padding:13px;font-size:14.5px;" onclick="confirmGroupFormation()">✨ この編成で決定！</button>
+    </div>
+  </section>
+
+  <!-- ============ 3. MAIN GAME ============ -->
+  <div id="screen-main" class="hidden">
+    <header class="hud">
+      <div class="hud-top">
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="hud-group-name" style="font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">EBiDAN</span>
+            <span id="hud-stage-badge" class="badge b-violet">Lv.1</span>
+          </div>
+          <div id="hud-date-line" style="font-size:11px;color:var(--cyan);font-weight:800;margin-top:2px;"></div>
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button class="btn-ghost btn-sm" onclick="openSwitchGroupModal(false)">🔄 切替</button>
+          <button class="btn-ghost btn-sm" onclick="manualSave()">💾</button>
+          <button class="btn-ghost btn-sm" onclick="backToTitle()">🏠</button>
+        </div>
+      </div>
+      <div class="hud-sub">
+        <span id="hud-fans" class="badge b-gold">👥 ファン 0</span>
+        <span id="hud-kirari" class="badge b-pink">✨ キラリ 0pt</span>
+        <span id="hud-hp" class="badge b-green">💚 体力 100</span>
+      </div>
+    </header>
+
+    <div id="global-warn-banner" class="warn-banner hidden"></div>
+
+    <!-- TAB: HOME -->
+    <section id="tab-home">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <span id="home-formed-stamp" class="badge b-pink">📅 結成</span>
+          <span id="home-stage-name" class="badge b-violet">モール期</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;margin-bottom:4px;">
+          <span>グループEXP</span>
+          <span id="home-exp-txt">0 / 120</span>
+        </div>
+        <div class="bar-track" style="margin-bottom:10px;"><div id="home-exp-bar" class="bar-fill" style="width:0%;"></div></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-primary" style="flex:1;padding:10px;font-size:12.5px;" onclick="openStampModal()">🌸 今日のスタンプ手帳</button>
+          <button class="btn-cyan" style="flex:1;padding:10px;font-size:12.5px;" onclick="nextDay(false)">➡ 次の日へ</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn-ghost btn-sm" style="flex:1;" onclick="nextWeek(false)">⏭ 次の週へ</button>
+          <button class="btn-ghost btn-sm" style="flex:1;" onclick="openSwitchGroupModal(false)">🔄 グループ切替</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:13px;font-weight:900;">👥 メンバー編成</span>
+          <button class="btn-ghost btn-sm" onclick="openRoleModal()">👑/⭐ 変更</button>
+        </div>
+        <div id="home-members" style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px;"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:13px;font-weight:900;margin-bottom:6px;">⏪ 昨日のソロ仕事</div>
+        <div id="home-yesterday-solo" style="font-size:12px;color:var(--text-dim);">まだ昨日の記録はありません。</div>
+      </div>
+    </section>
+
+    <!-- TAB: SCHEDULE -->
+    <section id="tab-schedule" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:14px;font-weight:900;">📅 今週のグループ活動</span>
+          <span id="sched-formed-stamp" class="badge b-pink"></span>
+        </div>
+        <p id="sched-stage-desc" style="font-size:11.5px;color:var(--text-dim);margin:6px 0 8px;"></p>
+        <div id="sched-week-cal" class="week-cal-grid"></div>
+        <div id="sched-jobs" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn-cyan" style="flex:1;padding:10px;font-size:12.5px;" onclick="nextDay(false)">➡ 次の日へ</button>
+          <button class="btn-ghost" style="flex:1;padding:10px;font-size:12.5px;" onclick="nextWeek(false)">⏭ 次の週へ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: SOLO ACTIVITY -->
+    <section id="tab-solo" class="hidden">
+      <div class="sub-tabs">
+        <button id="solo-sub-today" class="sub-tab active" onclick="setSoloSubTab('today')">今日のソロ予定</button>
+        <button id="solo-sub-yesterday" class="sub-tab" onclick="setSoloSubTab('yesterday')">昨日のソロ仕事</button>
+        <button id="solo-sub-history" class="sub-tab" onclick="setSoloSubTab('history')">これまでのソロ履歴</button>
+      </div>
+      <div id="solo-pane-today">
+        <div id="solo-member-pills" class="filter-scroll"></div>
+        <div id="solo-detail-card" class="card solo-panel"></div>
+      </div>
+      <div id="solo-pane-yesterday" class="card hidden">
+        <div style="font-size:14px;font-weight:900;margin-bottom:8px;">⏪ 昨日のソロ仕事</div>
+        <div id="solo-yesterday-list" class="list-scroll"></div>
+      </div>
+      <div id="solo-pane-history" class="card hidden">
+        <div style="font-size:14px;font-weight:900;margin-bottom:8px;">📜 これまでのソロ履歴</div>
+        <div id="solo-history-list" class="list-scroll"></div>
+      </div>
+    </section>
+
+    <!-- TAB: +KIRARI GROUP CHAT -->
+    <section id="tab-chat" class="hidden">
+      <div class="chat-wrap">
+        <div class="chat-head">
+          <div class="chat-head-top">
+            <div style="font-size:15px;font-weight:900;">💬 グルチャ</div>
+            <button id="chat-member-btn" class="btn-gold btn-sm" style="border-radius:999px;background:linear-gradient(135deg,#ea580c,#f97316);color:#fff;" onclick="cycleChatMember()">★ メンバー 本人</button>
+          </div>
+          <div id="chat-member-bar" class="chat-member-bar"></div>
+          <div id="chat-fan-pills" class="fan-pills"></div>
+        </div>
+        <div id="chat-body" class="chat-body"></div>
+        <div class="chat-foot">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span id="chat-kirari-pt" style="font-size:11.5px;font-weight:900;color:var(--gold);">✨ キラリpt：0 pt</span>
+            <button class="btn-ghost btn-sm" onclick="refreshChatChoices(false)">別の候補 🔄</button>
+          </div>
+          <div id="chat-choices" class="chat-choices"></div>
+          <div class="chat-input-row">
+            <input id="chat-input" type="text" placeholder="メンバーとして返信しよう..." onkeydown="if(event.key==='Enter') sendChatInput()">
+            <button id="chat-send-btn" class="btn-gold btn-sm" style="border-radius:999px;background:#ea580c;color:#fff;padding:0 14px;" onclick="sendChatInput()">送信</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: DIARY (AUTO-ONLY, READ-ONLY) -->
+    <section id="tab-diary" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+          <span style="font-size:14px;font-weight:900;">📔 自動活動日記（読む専用）</span>
+          <select id="diary-filter" onchange="renderDiary()" style="padding:5px 8px;font-size:11px;">
+            <option value="all">すべての日付</option>
+          </select>
+        </div>
+        <p style="margin:0 0 10px;font-size:11px;color:var(--text-dim);">1日の終わりに、その日の活動をもとにメンバーが自動で振り返り日記を書きます。</p>
+        <div id="diary-list" class="list-scroll" style="max-height:60vh;"></div>
+      </div>
+    </section>
+
+    <nav class="bottom-nav">
+      <button id="nav-home" class="nav-btn active" onclick="switchTab('home')"><span class="ico">🏠</span><span>ホーム</span></button>
+      <button id="nav-schedule" class="nav-btn" onclick="switchTab('schedule')"><span class="ico">📅</span><span>予定</span></button>
+      <button id="nav-solo" class="nav-btn" onclick="switchTab('solo')"><span class="ico">✨</span><span>ソロ</span></button>
+      <button id="nav-chat" class="nav-btn" onclick="switchTab('chat')"><span class="ico">💬</span><span>グルチャ</span></button>
+      <button id="nav-diary" class="nav-btn" onclick="switchTab('diary')"><span class="ico">📔</span><span>日記</span></button>
+    </nav>
+  </div>
+</div>
+
+<!-- ============ MODALS ============ -->
+<div id="modal-stamp" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-gold">📅 TODAY'S STAMP</span>
+    <h2 id="stamp-modal-title" style="margin:8px 0 4px;font-size:21px;font-weight:900;">第1週・月曜日</h2>
+    <p style="margin:0;font-size:12px;color:var(--text-dim);">手帳に今日の日付スタンプを押して、1日をスタートしよう！</p>
+    <div class="planner-card">
+      <div class="planner-head"><span id="stamp-week-label">WEEK 1</span><span>EBiDAN 活動手帳</span></div>
+      <div id="stamp-grid" class="planner-grid"></div>
+    </div>
+    <button id="btn-press-stamp" class="btn-primary" style="width:100%;padding:14px;font-size:15px;" onclick="pressTodayStamp()">🌸 日付スタンプを押す！</button>
+    <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="closeModal('modal-stamp')">閉じる</button>
+  </div>
+</div>
+
+<div id="modal-switch" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-switch')">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="margin:0;font-size:18px;font-weight:900;">🔄 グループ切替・管理</h2>
+      <button class="btn-ghost btn-sm" onclick="closeModal('modal-switch')">✕</button>
+    </div>
+    <div id="switch-list" class="list-scroll" style="margin-bottom:12px;"></div>
+    <button class="btn-primary" style="width:100%;" onclick="closeModal('modal-switch'); openRosterNewGroup();">＋ 新しいグループを結成する</button>
+  </div>
+</div>
+
+<div id="modal-roles" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-roles')">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="margin:0;font-size:18px;font-weight:900;">👑 リーダー ＆ ⭐ センター変更</h2>
+      <button class="btn-ghost btn-sm" onclick="closeModal('modal-roles')">✕</button>
+    </div>
+    <p style="font-size:11.5px;color:var(--text-dim);margin:0 0 12px;">リーダーは体力消費軽減＆トーク系ボーナス、センターはライブ＆イベントのファン増加ボーナスが付きます。</p>
+    <div style="margin-bottom:10px;">
+      <div style="font-size:11.5px;color:#fef08a;font-weight:800;margin-bottom:4px;">👑 リーダー</div>
+      <select id="modal-leader-select" style="width:100%;padding:9px;font-size:13px;"></select>
+    </div>
+    <div style="margin-bottom:14px;">
+      <div style="font-size:11.5px;color:#fbcfe8;font-weight:800;margin-bottom:4px;">⭐ センター</div>
+      <select id="modal-center-select" style="width:100%;padding:9px;font-size:13px;"></select>
+    </div>
+    <button class="btn-primary" style="width:100%;" onclick="saveRoleChanges()">✨ この役割で決定！</button>
+  </div>
+</div>
+
+<div id="modal-incomplete" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-red">⚠️ 未完了の仕事があります！</span>
+    <h2 style="margin:8px 0 6px;font-size:19px;font-weight:900;">このまま進みますか？</h2>
+    <p id="inc-desc" style="margin:0 0 10px;font-size:12px;color:var(--text-dim);"></p>
+    <div id="inc-list" class="list-scroll" style="text-align:left;max-height:200px;margin-bottom:12px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-ghost" style="flex:1;" onclick="closeModal('modal-incomplete')">戻って消化する</button>
+      <button id="inc-proceed-btn" class="btn-primary" style="flex:1;">このまま進む</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-member-diary" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-violet">📔 本日の自動活動日記</span>
+    <h2 id="md-modal-title" style="margin:8px 0 4px;font-size:19px;font-weight:900;"></h2>
+    <div id="md-modal-role" style="margin-bottom:4px;"></div>
+    <p id="md-modal-date" style="margin:0 0 10px;font-size:11.5px;color:var(--cyan);font-weight:800;"></p>
+    <div id="md-modal-body" style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.06);border:1px solid var(--line);font-size:13px;line-height:1.6;text-align:left;margin-bottom:14px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-ghost" style="flex:1;" onclick="closeModal('modal-member-diary');openStampModal();">翌日の手帳へ</button>
+      <button class="btn-cyan" style="flex:1;" onclick="closeModal('modal-member-diary');switchTab('diary');">日記タブで見る</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-group-result" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-group-result')">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-gold">🎉 グループ活動クリア！</span>
+    <h2 id="gr-title" style="margin:8px 0 8px;font-size:20px;font-weight:900;"></h2>
+    <div id="gr-chips" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;"></div>
+    <div id="gr-comments" class="list-scroll" style="max-height:180px;margin-bottom:12px;text-align:left;"></div>
+    <button class="btn-primary" style="width:100%;" onclick="closeModal('modal-group-result')">OK！最高！</button>
+  </div>
+</div>
+
+<div id="modal-solo-result" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-solo-result')">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-pink">✨ ソロ活動完了！</span>
+    <h2 id="sr-title" style="margin:8px 0 6px;font-size:19px;font-weight:900;"></h2>
+    <div id="sr-member-meta" style="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+    <div id="sr-chips" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:6px;"></div>
+    <div class="solo-bubble">
+      <div id="sr-comment-head" style="font-size:11px;font-weight:900;color:var(--cyan);margin-bottom:4px;"></div>
+      <div id="sr-comment-body"></div>
+    </div>
+    <button class="btn-primary" style="width:100%;" onclick="closeModal('modal-solo-result')">OK！次も頑張ろう！</button>
+  </div>
+</div>
+
+<div id="modal-ending" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-gold">🏆 ARENA TOUR SUCCESS!</span>
+    <h2 style="margin:8px 0 6px;font-size:22px;font-weight:900;">🎉 記念エンディング達成！</h2>
+    <p id="ending-msg" style="font-size:13px;line-height:1.6;color:#e2e8f0;margin:0 0 14px;"></p>
+    <button class="btn-primary" style="width:100%;padding:14px;" onclick="closeModal('modal-ending')">これからもプロデュースを続ける！</button>
+  </div>
+</div>
+
+<div id="modal-member-stats" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-member-stats')">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="margin:0;font-size:18px;font-weight:900;">📊 メンバー詳細ステータス</h2>
+      <button class="btn-ghost btn-sm" onclick="closeModal('modal-member-stats')">✕</button>
+    </div>
+    <div id="ms-body"></div>
+    <button class="btn-primary" style="width:100%;margin-top:8px;" onclick="closeModal('modal-member-stats')">閉じる</button>
+  </div>
+</div>
+
+<!-- SONG PICKER MODAL FOR TAIKO -->
+<div id="modal-song" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-pink">🎵 楽曲セレクト</span>
+    <h2 style="margin:8px 0 10px;font-size:19px;font-weight:900;">プレイする曲を選ぼう！</h2>
+    <div id="song-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <button class="btn-ghost" style="width:100%;margin-top:10px;" onclick="closeModal('modal-song')">キャンセル</button>
+  </div>
+</div>
+
+<!-- MINIGAMES -->
+<div id="modal-step" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-cyan">⬆️⬇️⬅️➡️ 4方向ステップ記憶</span>
+    <h2 id="dn-title" style="margin:6px 0 4px;font-size:18px;font-weight:900;"></h2>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;margin:6px 0;">
+      <span id="dn-round" style="color:var(--cyan);">1 / 3</span>
+      <span id="dn-score" style="color:var(--gold);">0 pt</span>
+    </div>
+    <div id="dn-seq" class="step-seq"></div>
+    <div id="dn-judge" style="font-size:13px;font-weight:900;color:var(--pink);min-height:20px;"></div>
+    <div class="dpad">
+      <div></div><button class="dpad-btn" onclick="hitStep('U')">⬆️</button><div></div>
+      <button class="dpad-btn" onclick="hitStep('L')">⬅️</button><button class="dpad-btn" onclick="hitStep('D')">⬇️</button><button class="dpad-btn" onclick="hitStep('R')">➡️</button>
+    </div>
+    <button class="btn-ghost" style="width:100%;" onclick="abortStepGame()">中断する</button>
+  </div>
+</div>
+
+<div id="modal-mirror" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-violet">🕺 ミラーダンス・スピード振り付け</span>
+    <h2 id="mr-title" style="margin:6px 0 4px;font-size:18px;font-weight:900;"></h2>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;margin:6px 0 2px;">
+      <span id="mr-progress" style="color:var(--cyan);">1 / 6</span>
+      <span id="mr-combo" style="color:var(--pink);">0 COMBO</span>
+      <span id="mr-score" style="color:var(--gold);">0 pt</span>
+    </div>
+    <div class="timer-track"><div id="mr-tbar" class="timer-fill" style="width:100%;"></div></div>
+    <div class="mirror-stage">
+      <div id="mr-mode-badge" class="mirror-badge same">🟦 同じポーズをタップ！</div>
+      <div id="mr-pose-ico" class="mirror-pose-ico">👈</div>
+      <div id="mr-pose-txt" style="font-size:16px;font-weight:900;">左ステップ</div>
+    </div>
+    <div id="mr-choices" class="mirror-btns"></div>
+    <div id="mr-judge" style="font-size:12.5px;font-weight:900;min-height:20px;color:var(--gold);margin-top:8px;"></div>
+    <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="abortMirrorGame()">中断する</button>
+  </div>
+</div>
+
+<div id="modal-taiko" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-pink">🥁 ボイトレ＆ライブ音ゲー</span>
+    <h2 id="tk-title" style="margin:6px 0 4px;font-size:18px;font-weight:900;"></h2>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;margin:6px 0;">
+      <span id="tk-combo" style="color:var(--cyan);">0 COMBO</span>
+      <span id="tk-score" style="color:var(--gold);">0 pt</span>
+    </div>
+    <canvas id="tk-canvas" class="taiko-canvas" width="420" height="150"></canvas>
+    <div class="taiko-btns">
+      <button id="lane-btn-0" class="taiko-btn don" onclick="hitTaiko('don')">🔴 ドン (F)</button>
+      <button id="lane-btn-1" class="taiko-btn ka" onclick="hitTaiko('ka')">🔵 カッ (J)</button>
+    </div>
+    <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="abortTaiko()">中断する</button>
+  </div>
+</div>
+
+<div id="modal-choice" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-cyan">🗣️ トーク＆表現力3択</span>
+    <h2 id="cg-title" style="margin:6px 0 4px;font-size:18px;font-weight:900;"></h2>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;margin:6px 0 2px;">
+      <span id="cg-progress" style="color:var(--cyan);">1 / 4</span>
+      <span id="cg-timer-num" style="color:var(--pink);">10.0s</span>
+      <span id="cg-score" style="color:var(--gold);">0 pt</span>
+    </div>
+    <div class="timer-track"><div id="cg-tbar" class="timer-fill" style="width:100%;"></div></div>
+    <p id="cg-question" style="font-size:14px;font-weight:800;line-height:1.5;margin:10px 0;"></p>
+    <div id="cg-choices"></div>
+    <div id="cg-feedback" class="badge b-gold hidden" style="margin-top:6px;"></div>
+    <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="abortChoiceGame()">中断する</button>
+  </div>
+</div>
+
+<div id="modal-relax" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-green">☕ 呼吸タイミング・ストレッチ</span>
+    <h2 style="margin:8px 0 4px;font-size:19px;font-weight:900;">光るバーが中央に来た瞬間にタップ！</h2>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;margin:6px 0 2px;">
+      <span id="rx-round" style="color:var(--cyan);">1 / 5</span>
+      <span id="rx-score" style="color:var(--gold);">0 pt</span>
+    </div>
+    <div id="rx-circle" style="width:108px;height:108px;border-radius:50%;margin:10px auto 6px;background:radial-gradient(circle,#34d399,#059669);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;box-shadow:0 0 24px rgba(52,211,153,0.35);">吸って…</div>
+    <div class="breath-gauge">
+      <div class="breath-zone-good"></div>
+      <div class="breath-zone-perfect"></div>
+      <div id="rx-cursor" class="breath-cursor"></div>
+    </div>
+    <div id="rx-judge" style="font-size:13px;font-weight:900;color:var(--green);min-height:20px;margin-bottom:8px;">中央のミントゾーンでタップ！</div>
+    <button class="btn-cyan" style="width:100%;padding:14px;font-size:15px;" onclick="tapRelax()">🫧 今だ！深呼吸</button>
+    <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="abortRelax()">中断する</button>
+  </div>
+</div>
+
+<div id="modal-tiktok" class="modal-backdrop hidden">
+  <div class="tt-modal-box">
+    <div id="tt-live-stage" class="tt-live-stage">
+      <div>
+        <div class="tt-topbar">
+          <div class="tt-host-pill">
+            <div id="tt-host-ava" class="tt-host-ava">★</div>
+            <div style="text-align:left;line-height:1.15;">
+              <div id="tt-host-name" style="font-size:12px;font-weight:900;color:#fff;">LIVE</div>
+              <div style="display:flex;align-items:center;gap:4px;margin-top:2px;">
+                <span class="tt-live-badge">LIVE</span>
+                <span id="tt-likes" style="font-size:10px;color:#fbcfe8;font-weight:800;">❤️ 350</span>
+              </div>
+            </div>
+            <button class="tt-follow-btn" onclick="tapTikTokLike()">フォロー</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <span id="tt-viewers" class="tt-viewer-pill">👀 120</span>
+            <button class="tt-viewer-pill" style="border:none;" onclick="abortTikTok()">✕</button>
+          </div>
+        </div>
+        <div class="tt-timer-wrap">
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:900;color:#fef08a;margin-bottom:2px;">
+            <span id="tt-live-label">📱 TikTok LIVE 配信中</span>
+            <span id="tt-score">0 pt</span>
+          </div>
+          <div class="timer-track" style="height:5px;margin:2px 0;"><div id="tt-tbar" class="timer-fill" style="width:100%;"></div></div>
+        </div>
+      </div>
+
+      <div class="tt-center-actor">
+        <div id="tt-pose-avatar" class="tt-avatar-big">😊</div>
+        <div id="tt-pose-caption" class="badge b-pink" style="font-size:11px;">配信スタート！</div>
+      </div>
+
+      <div id="tt-hearts-layer" class="tt-hearts-layer"></div>
+
+      <div id="tt-ss-overlay" class="tt-ss-overlay hidden">
+        <span class="badge b-cyan" style="margin-bottom:8px;">📸 スクショタイム発動！</span>
+        <div id="tt-ss-text" style="font-size:17px;font-weight:900;margin-bottom:8px;">せーの…！</div>
+        <div id="tt-ss-count" class="tt-ss-count">3</div>
+        <button id="tt-ss-btn" class="btn-cyan hidden" style="margin-top:14px;padding:12px 24px;font-size:15px;" onclick="takeTikTokScreenshot()">📸 シャッターを切る！</button>
+      </div>
+
+      <div class="tt-bottom-panel">
+        <div id="tt-scroll-feed" class="tt-scroll-feed"></div>
+        <div id="tt-comment" class="tt-main-comment"></div>
+        <div id="tt-choices"></div>
+        <div class="tt-live-actions">
+          <span style="flex:1;font-size:11px;color:rgba(255,255,255,0.65);background:rgba(255,255,255,0.09);padding:7px 11px;border-radius:999px;text-align:left;">コメントを入力...</span>
+          <button class="tt-icon-btn heart" onclick="tapTikTokLike()">❤️ 連打</button>
+          <button class="tt-icon-btn ss" onclick="triggerScreenshotTime(true)">📸 スクショ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-uchiwa" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-gold">📹 うちわファンサ企画</span>
+    <h2 id="uc-title" style="margin:6px 0 4px;font-size:18px;font-weight:900;"></h2>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;margin:6px 0 2px;">
+      <span id="uc-time" style="color:var(--pink);">10.0s</span>
+      <span id="uc-combo" style="color:var(--cyan);">0 COMBO</span>
+      <span id="uc-score" style="color:var(--gold);">0 pt</span>
+    </div>
+    <div style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.07);margin:10px 0;"><div id="uc-req" style="font-size:22px;font-weight:900;"></div></div>
+    <div id="uc-btns" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div>
+    <button class="btn-ghost" style="width:100%;margin-top:10px;" onclick="abortUchiwa()">中断する</button>
+  </div>
+</div>
+
+<div id="modal-photo" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-violet">📸 スナップ撮影</span>
+    <h2 id="pg-title" style="margin:6px 0 4px;font-size:18px;font-weight:900;"></h2>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;margin:6px 0;">
+      <span id="pg-left" style="color:var(--cyan);">残り 6 枚</span>
+      <span id="pg-score" style="color:var(--gold);">0 pt</span>
+    </div>
+    <div id="pg-arena" class="photo-arena" onclick="missPhotoAim()">
+      <div id="pg-target" class="photo-target" onclick="hitPhotoTarget(event)">⭐</div>
+    </div>
+    <div id="pg-judge" style="font-size:12.5px;font-weight:900;color:var(--gold);min-height:18px;"></div>
+    <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="abortPhoto()">中断する</button>
+  </div>
+</div>
+
+<div id="modal-reflex" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-pink">📺 バラエティ反射神経</span>
+    <h2 id="rfx-title" style="margin:6px 0 4px;font-size:18px;font-weight:900;"></h2>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;margin:6px 0;">
+      <span id="rfx-round" style="color:var(--cyan);">1 / 4</span>
+      <span id="rfx-score" style="color:var(--gold);">0 pt</span>
+    </div>
+    <button id="rfx-pad" class="reflex-pad wait" onclick="hitReflexPad()">待機中...</button>
+    <div id="rfx-judge" style="font-size:12.5px;font-weight:900;color:var(--gold);min-height:20px;">緑になったらタップ！赤はダミー！</div>
+    <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="abortReflex()">中断する</button>
+  </div>
+</div>
+
+<div id="modal-formation" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:center;">
+    <span class="badge b-violet">📐 フォーメーション確認</span>
+    <h2 id="frm-title" style="margin:6px 0 4px;font-size:18px;font-weight:900;"></h2>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;margin:6px 0;">
+      <span id="frm-round" style="color:var(--cyan);">1 / 4</span>
+      <span id="frm-score" style="color:var(--gold);">0 pt</span>
+    </div>
+    <p id="frm-judge" style="font-size:13px;font-weight:800;margin:6px 0;">光った立ち位置をタップ！</p>
+    <div id="frm-grid" class="form-grid"></div>
+    <button class="btn-ghost" style="width:100%;" onclick="abortFormation()">中断する</button>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// 1. MASTER DATA (10 Groups / 70 Members)
+// =========================================================================
+const GROUPS = [
+  { id:'bt',   name:'超特急',           color:'#e11d48' },
+  { id:'milk', name:'M!LK',             color:'#0ea5e9' },
+  { id:'sd',   name:'SUPER★DRAGON',    color:'#6366f1' },
+  { id:'smj',  name:'Sakurashimeji',    color:'#ec4899' },
+  { id:'ono',  name:"ONE N' ONLY",      color:'#8b5cf6' },
+  { id:'gnjb', name:'原因は自分にある。', color:'#14b8a6' },
+  { id:'bds',  name:'BUDDiiS',          color:'#f59e0b' },
+  { id:'icex', name:'ICEx',             color:'#06b6d4' },
+  { id:'lnl',  name:'Lienel',           color:'#f43f5e' },
+  { id:'iiondo', name:'iiONDO',          color:'#f97316' },
+];
+const GROUP_MAP = Object.fromEntries(GROUPS.map(g => [g.id, g]));
+
+const MEMBERS = [
+  { id:'bt1', name:'カイ', g:'bt' }, { id:'bt2', name:'リョウガ', g:'bt' }, { id:'bt3', name:'タクヤ', g:'bt' },
+  { id:'bt4', name:'ユーキ', g:'bt' }, { id:'bt5', name:'タカシ', g:'bt' }, { id:'bt6', name:'シューヤ', g:'bt' },
+  { id:'bt7', name:'マサヒロ', g:'bt' }, { id:'bt8', name:'アロハ', g:'bt' }, { id:'bt9', name:'ハル', g:'bt' },
+  { id:'mk1', name:'佐野勇斗', g:'milk' }, { id:'mk2', name:'塩﨑太智', g:'milk' }, { id:'mk3', name:'曽野舜太', g:'milk' },
+  { id:'mk4', name:'山中柔太朗', g:'milk' }, { id:'mk5', name:'吉田仁人', g:'milk' },
+  { id:'sd1', name:'志村玲於', g:'sd' }, { id:'sd2', name:'古川毅', g:'sd' }, { id:'sd3', name:'ジャン海渡', g:'sd' },
+  { id:'sd4', name:'飯島颯', g:'sd' }, { id:'sd5', name:'伊藤壮吾', g:'sd' }, { id:'sd6', name:'田中洸希', g:'sd' },
+  { id:'sd7', name:'池田彪馬', g:'sd' }, { id:'sd8', name:'松村和哉', g:'sd' }, { id:'sd9', name:'柴崎楽', g:'sd' },
+  { id:'sm1', name:'田中雅功', g:'smj' }, { id:'sm2', name:'髙田彪我', g:'smj' },
+  { id:'on1', name:'TETTA', g:'ono' }, { id:'on2', name:'REI', g:'ono' }, { id:'on3', name:'EIKU', g:'ono' },
+  { id:'on4', name:'HAYATO', g:'ono' }, { id:'on5', name:'KENSHIN', g:'ono' }, { id:'on6', name:'NAOYA', g:'ono' },
+  { id:'gn1', name:'大倉空人', g:'gnjb' }, { id:'gn2', name:'小泉光咲', g:'gnjb' }, { id:'gn3', name:'桜木雅哉', g:'gnjb' },
+  { id:'gn4', name:'長野凌大', g:'gnjb' }, { id:'gn5', name:'武藤潤', g:'gnjb' }, { id:'gn6', name:'杢代和人', g:'gnjb' },
+  { id:'gn7', name:'吉澤要人', g:'gnjb' },
+  { id:'bd1', name:'FUMINORI', g:'bds' }, { id:'bd2', name:'KEVIN', g:'bds' }, { id:'bd3', name:'MORRIE', g:'bds' },
+  { id:'bd4', name:'SEIYA', g:'bds' }, { id:'bd5', name:'YUMA', g:'bds' }, { id:'bd6', name:'SHOW', g:'bds' },
+  { id:'bd7', name:'TAKUYA', g:'bds' }, { id:'bd8', name:'HARUKI', g:'bds' }, { id:'bd9', name:'FUMIYA', g:'bds' },
+  { id:'bd10', name:'SHOOT', g:'bds' },
+  { id:'ix1', name:'志賀李玖', g:'icex' }, { id:'ix2', name:'中村旺太郎', g:'icex' }, { id:'ix3', name:'阿久根温世', g:'icex' },
+  { id:'ix4', name:'千田波空斗', g:'icex' }, { id:'ix5', name:'筒井俊旭', g:'icex' }, { id:'ix6', name:'山本龍人', g:'icex' },
+  { id:'ix7', name:'竹野世梛', g:'icex' }, { id:'ix8', name:'八神遼介', g:'icex' },
+  { id:'ln1', name:'芳賀柊斗', g:'lnl' }, { id:'ln2', name:'近藤駿太', g:'lnl' }, { id:'ln3', name:'高岡ミロ', g:'lnl' },
+  { id:'ln4', name:'森田璃空', g:'lnl' }, { id:'ln5', name:'武田創世', g:'lnl' }, { id:'ln6', name:'高桑真之', g:'lnl' },
+  { id:'ii1', name:'三村航輝', g:'iiondo' }, { id:'ii2', name:'畑駿平', g:'iiondo' },
+  { id:'ii3', name:'守本勝倶', g:'iiondo' }, { id:'ii4', name:'髙橋夢人', g:'iiondo' },
+  { id:'ii5', name:'宮本琉成', g:'iiondo' }, { id:'ii6', name:'大野遥斗', g:'iiondo' },
+  { id:'ii7', name:'堀蒼寿', g:'iiondo' },   { id:'ii8', name:'三戸琳仁', g:'iiondo' },
+];
+const MEMBER_MAP = Object.fromEntries(MEMBERS.map(m => [m.id, m]));
+
+const STAGES = [
+  { rank:1, minLv:1, minFans:0, minWeek:1, name:'地下スタジオ＆モール期', desc:'まずは自主練とモールリリイベでファンを集めよう！', weekdays:['水','土'], jobs:[
+    { id:'g_dance', ico:'💃', name:'自主練（ダンス）', kind:'dance', exp:55, fans:65, hpCost:12, desc:'4方向ステップ記憶 または ミラーダンス（自動選択）' },
+    { id:'g_mall',  ico:'🏬', name:'モール・リリイベ', kind:'live', exp:75, fans:160, hpCost:16, desc:'買い物客の足も止めるモールステージ（太鼓音ゲー）' },
+  ]},
+  { rank:2, minLv:3, minFans:450, minWeek:2, name:'ライブハウス期', desc:'全国ライブハウスを満員にするぞ！', weekdays:['火','木','土'], jobs:[
+    { id:'g_lh',    ico:'🎸', name:'ライブハウス公演', kind:'live', exp:105, fans:290, hpCost:18, desc:'熱気MAXのフロア！（太鼓音ゲー）' },
+    { id:'g_talk',  ico:'🎤', name:'公開ラジオトーク', kind:'choice', exp:85, fans:210, hpCost:12, desc:'神回答でトレンド入り！（トーク3択）' },
+    { id:'g_form',  ico:'📐', name:'フォーメーション確認', kind:'formation', exp:95, fans:230, hpCost:14, desc:'立ち位置を瞬時に押さえろ！' },
+  ]},
+  { rank:3, minLv:6, minFans:1400, minWeek:3, name:'全国ホール期', desc:'テレビやSNSで一気に全国区へ！', weekdays:['月','水','金','日'], jobs:[
+    { id:'g_tt',    ico:'📱', name:'グループTikTok LIVE', kind:'tiktok', exp:130, fans:480, hpCost:14, desc:'同時接続数を爆上げしよう！' },
+    { id:'g_var',   ico:'📺', name:'ゴールデンバラエティ', kind:'reflex', exp:140, fans:520, hpCost:16, desc:'反射神経で爪痕を残せ！' },
+    { id:'g_yonton',ico:'📞', name:'オンラインヨントン会', kind:'choice', exp:125, fans:450, hpCost:12, desc:'神対応でファンを笑顔に！' },
+    { id:'g_hall',  ico:'🎵', name:'全国ホール公演', kind:'live', exp:160, fans:620, hpCost:20, desc:'大歓声のホールライブ！（太鼓音ゲー）' },
+  ]},
+  { rank:4, minLv:10, minFans:3200, minWeek:4, name:'アリーナ期', desc:'EBiDANの頂点、夢のステージへ！', weekdays:['月','水','木','土','日'], jobs:[
+    { id:'g_arena', ico:'🏟️', name:'アリーナワンマンLIVE', kind:'live', exp:210, fans:980, hpCost:22, desc:'伝説の夜を作ろう！（太鼓音ゲー）' },
+    { id:'g_dance2',ico:'🔥', name:'ドーム用ダンスリハ', kind:'dance', exp:180, fans:720, hpCost:18, desc:'超高速シンクロダンス！（自動選択）' },
+    { id:'g_form2', ico:'📐', name:'大型ステージ配置確認', kind:'formation', exp:170, fans:700, hpCost:16, desc:'完璧なフォーメーション！' },
+    { id:'g_var2',  ico:'📺', name:'特番バラエティ出演', kind:'reflex', exp:175, fans:740, hpCost:16, desc:'反射神経で爆笑を取れ！' },
+    { id:'g_dome',  ico:'👑', name:'アリーナファイナル', kind:'live', exp:250, fans:1250, hpCost:24, desc:'夢のステージへ！（太鼓音ゲー）' },
+  ]},
+];
+
+const SOLO_ACTIONS = [
+  { id:'prac_vocal',  ico:'🎵', name:'自主練（ボイトレ）',         type:'live',   tag:'ボイトレ音ゲー', minLv:1, hpCost:12,  exp:36, fans:18 },
+  { id:'prac_dance',  ico:'💃', name:'自主練（ダンス）',           type:'dance',  tag:'ダンス音ゲー',   minLv:1, hpCost:12,  exp:36, fans:18 },
+  { id:'prac_talk',   ico:'🗣️', name:'自主練（表現力・トーク）',   type:'choice', tag:'セリフ選択',     minLv:1, hpCost:11,  exp:34, fans:16 },
+  { id:'solo_tiktok', ico:'📱', name:'個人TikTok LIVE配信',        type:'tiktok', tag:'個人LIVE',       minLv:1, hpCost:10,  exp:42, fans:75, highlight:true },
+  { id:'prac_rest',   ico:'☕', name:'体力回復（ストレッチ・休養）', type:'rest',   tag:'深呼吸',         minLv:1, hpCost:-45, exp:12, fans:5 },
+  { id:'sns_video',   ico:'📹', name:'SNS動画企画',                type:'uchiwa', tag:'うちわ企画',     minLv:2, hpCost:12,  exp:42, fans:95 },
+  { id:'street_snap', ico:'📸', name:'ストリートスナップ撮影',     type:'photo',  tag:'スナップ',       minLv:2, hpCost:11,  exp:40, fans:85 },
+  { id:'local_radio', ico:'📻', name:'ローカルラジオ出演',         type:'choice', tag:'トーク3択',      minLv:3, hpCost:13,  exp:48, fans:140 },
+  { id:'web_iv',      ico:'💻', name:'Webミニインタビュー',        type:'choice', tag:'取材3択',        minLv:3, hpCost:12,  exp:46, fans:130 },
+  { id:'mag_model',   ico:'✨', name:'雑誌モデル',                 type:'photo',  tag:'撮影ゲーム',     minLv:4, hpCost:14,  exp:56, fans:230 },
+  { id:'variety',     ico:'📺', name:'バラエティゲスト',           type:'reflex', tag:'反射神経',       minLv:4, hpCost:15,  exp:58, fans:250 },
+  { id:'drama',       ico:'🎬', name:'ドラマ出演',                 type:'choice', tag:'演技3択',        minLv:5, hpCost:17,  exp:72, fans:380 },
+  { id:'crown_radio', ico:'🎙️', name:'ラジオ冠番組',               type:'choice', tag:'冠トーク',       minLv:5, hpCost:14,  exp:66, fans:320 },
+  { id:'photobook',   ico:'📕', name:'ソロ写真集',                 type:'photo',  tag:'写真集撮影',     minLv:5, hpCost:16,  exp:70, fans:400 },
+];
+
+const SONGS = [
+  { id:'s1', title:'Starlight Express', bpm:'NORMAL', count:10, gap:650 },
+  { id:'s2', title:'Neon Dreamer',      bpm:'UPBEAT', count:14, gap:540 },
+  { id:'s3', title:'Midnight Parade',   bpm:'FAST',   count:18, gap:460 },
+];
+
+const FAN_USERS = [
+  { name:'ももか🍑', badge:'ももか🍑', color:'#ec4899' },
+  { name:'れいな', badge:'れいな✨', color:'#06b6d4' },
+  { name:'そら🩵', badge:'そら🩵🎂', color:'#38bdf8' },
+  { name:'あおい', badge:'あおい🍀', color:'#10b981' },
+  { name:'ゆずは🍋', badge:'ゆずは🍋', color:'#eab308' },
+  { name:'りこ', badge:'りこ🎀', color:'#f43f5e' },
+  { name:'さき', badge:'さき⭐', color:'#f59e0b' },
+  { name:'ことね', badge:'ことね🎵', color:'#14b8a6' },
+  { name:'めい', badge:'めい🍓', color:'#fb7185' },
+  { name:'のあ🌙', badge:'のあ🌙', color:'#6366f1' },
+  { name:'ほのか', badge:'ほのか🌷', color:'#d946ef' },
+  { name:'つかさ', badge:'つかさ🔥', color:'#f97316' },
+  { name:'みゆ🌷', badge:'みゆ🌷', color:'#f472b6' },
+  { name:'りんね', badge:'りんね💎', color:'#22d3ee' },
+  { name:'こはる', badge:'こはる☀️', color:'#facc15' },
+  { name:'しおり', badge:'しおり📚', color:'#818cf8' },
+  { name:'ゆうな', badge:'ゆうな🍓', color:'#fb7185' },
+  { name:'あかり', badge:'あかり🔥', color:'#fb923c' },
+  { name:'ちひろ', badge:'ちひろ🍀', color:'#34d399' },
+  { name:'なぎさ', badge:'なぎさ🌊', color:'#38bdf8' },
+  { name:'ふうか', badge:'ふうか🎵', color:'#a78bfa' },
+  { name:'せな', badge:'せな⭐', color:'#c084fc' },
+  { name:'まほ', badge:'まほ🎀', color:'#f43f5e' },
+  { name:'ひより', badge:'ひより🐣', color:'#eab308' },
+];
+function getMemberFans(memberId) {
+  let h = 0;
+  const s = String(memberId || 'm');
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  const res = [];
+  for (let i = 0; i < 6; i++) res.push(FAN_USERS[(h + i * 3) % FAN_USERS.length]);
+  return res;
+}
+
+const FAN_OPENERS = [
+  '{m}くん今日もお疲れさま！！配信めちゃくちゃ楽しかったよ😭✨','次のライブ絶対行くね！！楽しみすぎる〜！','頑張って〜！ずっと応援してるよ！',
+  '{m}くんの笑顔見ると1日の疲れ吹き飛ぶ！','今日のご飯何食べた〜？ちゃんと食べてね！','さっきの動画リピートしすぎてスマホ熱いw',
+  '{m}くんの声大好き！ラジオも聴いてるよ！','ビジュ爆発しすぎて直視できないんだが…','お仕事終わってすぐグルチャ開いたよ〜！',
+  '今日も尊い存在をありがとう💖','リハお疲れさま！無理しないでね！','新曲の振り付け難しそう！でも{m}くんなら余裕だね！',
+  '昨日のブログ読んで泣いた😭一生推す！','{m}くんに会えるまでテスト頑張るね！','最近ますますかっこよくなってない！？',
+  '髪型めっちゃ似合ってる！！最高！！','今日の空きれいだったよ〜{m}くんも見たかな？','レッスン着姿もかっこよすぎる件について。',
+  'このグルチャが毎日の生きがいです😭','{m}くんの笑い声ほんと元気出る！','甘いもの食べたくなる時間だね〜🍰',
+  '明日も早いのに眠れないw {m}くんのせい！','週末のイベントに向けてうちわ作ってるよ！','ファンサいつもありがとう！目が合った気がする！',
+  'このグループに出会えて本当に幸せだよ✨','{m}くんのダンスのキレ大好き！！','寒くなってきたからあったかくしてね！',
+  '今日も世界一かっこいいよ〜！！','おはよう！今日も良い1日にしようね☀️','おやすみ前のグルチャ通知うれしすぎる！',
+  '次の髪色何色にしたいとかある〜？','おすすめの曲教えてほしいな🎧','コンビニスイーツ何が好き？',
+  'メンバーと最近どんな話した〜？','写真集出たら10冊買うね！！','声出しライブ楽しみすぎる〜！',
+  '今日学校で友達に{m}くん布教してきた！','毎日少しずつ成長してるの伝わってくるよ！','休憩中にこれ読んでたらニヤけ止まらないw',
+  'いつも優しい言葉くれてありがとう😊','{m}くんの歌声で寝落ちしたい…','ステージ上の{m}くんが一番キラキラしてる！',
+  'オフショット待ってまーす📸','今日なんか良いことあった？','ずっと変わらず応援してるからね！',
+  'ライブTシャツ届いた！可愛すぎる！','アクスタ持ち歩いてカフェ行ってきたよ☕','{m}くんのおかげで毎日楽しい！',
+  'これからも一緒にいろんな景色見ようね！','通知来た瞬間飛んでくるの定着してるw',
+];
+
+const MEMBER_REPLY_CANDIDATES = [
+  'みんなありがとう！ちゃんとご飯食べたよ〜😊','みんなの応援が俺の一番のエネルギーだよ！大好き！','今は次のステージに向けて練習中！待っててね！',
+  'グルチャ開くたびにみんなのコメントに癒されてるよ！','今日もお疲れさま！ゆっくり休んでね〜！','次のライブ、絶対過去最高にするから期待してて！',
+  'うちわ見つけたら全力でファンサするからね🙌','実はさっき甘いもの食べちゃった…内緒ね🍰','みんなの言葉が本当に支えになってるよ。ありがとう！',
+  '寒くなってきたから風邪ひかないようにね！','新しい振付、みんなに見せるのワクワクしてる！','テストも仕事も応援してるよ！一緒に頑張ろう🔥',
+  'オフショットあとで撮って載せるかも〜📸','今日もみんなにとって素敵な1日になりますように！','髪型気づいてくれて嬉しい！お気に入りなんだ〜',
+  'メンバーとさっきめちゃくちゃ笑ってたよw','声出して盛り上がる準備しといてね〜！','いつも見てくれてて本当にありがとう✨',
+  'ちょっと眠いけどみんなと話すと目が覚める！','これからもいろんな景色を一緒に見に行こうね！','お気に入りプレイリスト聴きながら移動中〜🎧',
+  'みんなの優しさに毎日助けられてるよ😊','ライブ会場で目が合ったら手を振ってね！','今日も全力で駆け抜けてきたよ〜！',
+  '実は今日いいことあったんだ！また話すね！','みんなのコメント全部読んでるよ〜！','あったかい飲み物飲んでホッとしてる☕',
+  '次の企画も楽しみにしててね！','一生ついてきてくれるの嬉しいな…！','俺もみんなのことずっと応援してるよ！',
+  '今日はストレッチ念入りにしてから寝るね！','布教してくれてありがとう！仲良くしてね〜','アクスタ連れてってくれてるの嬉しい📸',
+  'ステージから見るみんなの笑顔が大好きなんだ！','これからも成長していく姿を見せるから見ててね！','甘いスイーツおすすめあったら教えて！',
+  '今日はいい天気で気分よかったよ〜☀️','みんなに会える日が待ち遠しいな！','ありがとう！その言葉で明日も頑張れる！',
+  '今日も大好きだよ！おやすみ前のいい時間だね','最高のリハできたよ！本番お楽しみに🔥','みんなの反応見るのが一番の楽しみなんだ〜',
+];
+
+const FAN_REACTIONS = [
+  '一生ついていきます😭💖','返信うれしすぎる〜！！','大好き大好き大好き！！','それ聞いて安心したよ☺️','可愛すぎて無理なんだが😭',
+  'スクショして保存した✨','尊死しました…ありがとう','明日も頑張れそう！！','ほんと優しいね😭','神対応すぎて泣く',
+  '絶対行くからね！！','楽しみすぎて寝れないw','うちわ全力で振るね！','応援してて本当によかった','最高すぎる〜！！',
+  '元気出た！ありがとう！','体調気をつけてね🍀','ビジュも中身も完璧かよ','通知鳴って飛んできた！','今日も世界一好きです',
+  'またグルチャ来てね！','この空間あったかすぎる','ずっとついていくよ〜！','天才的な返しだわw','甘いものいいなぁ🍰',
+  'おやすみ！いい夢見てね','明日も大好きだよ〜！','幸せすぎて泣きそう😭','メンバー愛伝わってくる！','早く会いたいよ〜！',
+  '声聞こえる気がする…','推しがいちばん！！','その言葉宝物にするね','ありがとう！全力で推す！','今日も最高の日になった！',
+];
+
+const MEMBER_DIARY_TEMPLATES = [
+  '今日は{act}。{group}としてまた一歩前に進めた気がする！','{date}お疲れさま！{act}、メンバーと笑いながら頑張れたよ。',
+  '帰りの電車で今日の振り返り。{act}がすごく刺激になった！','ファンのみんなの笑顔を思い出しながら、{act}に取り組めた1日でした。',
+  '正直ちょっと疲れたけど、{group}のみんなと一緒だったから最後まで楽しかった！','{act}を終えて、もっと歌もダンスも磨きたいなって思ったよ。',
+  '明日は今日よりさらにカッコいい姿を見せたい！{act}ありがとう。','グルチャでもたくさんパワーもらった！今日も{group}最高！',
+  '帰り道に見た空がすごくキレイだった。{act}の余韻にひたってます。','今日学んだことを忘れずに、次のステージへ繋げるぞ！',
+  'メンバーの新しい一面を見られて嬉しかった1日。{act}最高！','お風呂上がりにストレッチしながら書いてます。{act}楽しかった！',
+  'ちょっと悔しいところもあったけど、それも含めて成長だね。明日も頑張る！','差し入れのスイーツが美味しすぎて疲れが一瞬で飛んだ！',
+  '応援してくれるみんながいてくれるから、毎日全力で走れます。ありがとう！','次のライブのセットリスト考えてたらワクワクして眠れない！',
+  'レッスン後の帰り道、メンバーとラーメン行く話で盛り上がったよw','今日も無事に走りきった！自分にもみんなにもお疲れさま！',
+  '{group}のチームワーク、最近ほんと良くなってきた気がする。','小さな一歩かもしれないけど、確実に夢に近づいてる実感があるよ。',
+  '今日はいつもより早めに寝て、明日の活動に備えます！おやすみ〜','ノートに課題まとめた。次はもっと完成度上げるぞ🔥',
+  'ふと今までの写真見返して、すごく成長したなぁって思った1日。','音楽を聴きながらリラックス中。今日もたくさんの幸せをありがとう！',
+  'ファンの声援が俺たちの原動力。{group}をこれからもよろしくね！',
+];
+
+const CHOICE_QUESTIONS = [
+  { q:'MCで「最近メンバーと笑ったことは？」と聞かれた！', best:'「楽屋で全員同時に同じギャグ言って大爆笑しました！」', safe:'「いつもレッスン中に楽しく話しています！」', bad:'「えっと…特にないです…」' },
+  { q:'記者に「グループの強みは？」と質問された！', best:'「全員の個性と、どんな曲も全力で届ける団結力です！」', safe:'「仲の良さだと思います！」', bad:'「まだ探しているところです」' },
+  { q:'ライブ直前、ファンへ一言メッセージ！', best:'「今日ここを世界一熱い場所にしよう！全員ついてこい！」', safe:'「楽しんでいってください！」', bad:'「緊張して声が出ないかも…」' },
+  { q:'ラジオで「休日の過ごし方は？」と聞かれた！', best:'「カフェで歌詞のアイデア書きながら曲聴いてます！」', safe:'「家でゆっくり寝てます！」', bad:'「何もしてません」' },
+  { q:'ファンへの神対応を求められた！', best:'「いつも見つけてくれてありがとう！今日も大好きだよ！」', safe:'「応援よろしくお願いします！」', bad:'「また今度ね」' },
+  { q:'音楽番組で「新曲の聴きどころは？」と聞かれた！', best:'「サビの掛け合いと、ラストの転調で一気に鳥肌が立ちます！」', safe:'「キャッチーなメロディです！」', bad:'「聴けばわかります」' },
+  { q:'雑誌インタビュー「美容・体型維持の秘訣は？」', best:'「毎日のストレッチと水を2L飲むこと、あと笑顔でいること！」', safe:'「よく寝るようにしています！」', bad:'「特に気にしてないです」' },
+  { q:'「生まれ変わったらメンバーの誰になりたい？」', best:'「全員の才能を少しずつ混ぜてみたいです！」', safe:'「リーダーになってみたいです！」', bad:'「自分だけでいいです」' },
+  { q:'地方公演MC「ご当地グルメで一番ハマったのは？」', best:'「開演前に3杯おかわりするくらい激ウマでした！みんなも食べてね！」', safe:'「どれも美味しかったです！」', bad:'「コンビニで済ませました」' },
+  { q:'「ファンに呼ばれて嬉しいあだ名は？」', best:'「愛があれば何でも嬉しいです！今日から新しく決めてもいいよ！」', safe:'「下の名前で呼ばれると嬉しいです！」', bad:'「何でもいいです」' },
+  { q:'ドラマ取材「撮影現場の雰囲気はどうですか？」', best:'「笑いが絶えなくて、毎回本番前に気持ちを切り替えるのが大変です！」', safe:'「和気あいあいとしています！」', bad:'「普通でした」' },
+  { q:'「朝のルーティンを教えてください！」', best:'「好きなプレイリストを流しながらコーヒーを淹れて気合を入れます！」', safe:'「アラームを止めて顔を洗います！」', bad:'「ギリギリまで寝てます」' },
+  { q:'ヨントンで「明日テストなんだ…応援して！」と言われた！', best:'「絶対大丈夫！俺がパワー送るから終わったら報告しに来てね！」', safe:'「頑張ってください！」', bad:'「勉強したの？」' },
+  { q:'バラエティ「最近やらかした失敗談は？」', best:'「衣装の靴を左右逆でステージに出そうになって全員に止められましたw」', safe:'「電車を乗り過ごしました！」', bad:'「失敗しません」' },
+  { q:'「次のライブで挑戦してみたい演出は？」', best:'「客席のすぐ近くまで行って、全員と目を合わせられるステージにしたい！」', safe:'「照明を派手にしたいです！」', bad:'「まだ考えていません」' },
+  { q:'雑誌「最近ハマっている私服アイテムは？」', best:'「オーバーサイズのジャケットに古着のシルバーアクセを合わせるのが好き！」', safe:'「黒いパーカーです！」', bad:'「着れれば何でもいいです」' },
+  { q:'「ステージに上がる直前に必ずやることは？」', best:'「メンバー全員で円陣組んで、靴紐とマイクを確かめて気合を入れます！」', safe:'「深呼吸します！」', bad:'「スマホ見てます」' },
+  { q:'ラジオ「お悩み相談：人見知りを治したい！」', best:'「まずは笑顔であいさつするだけでも空気が変わるよ！一緒に頑張ろう！」', safe:'「少しずつ話すのがいいと思います！」', bad:'「慣れるしかないです」' },
+  { q:'「1年後の自分とグループにメッセージ！」', best:'「もっと大きなステージで、今日以上の景色をファンと一緒に見ような！」', safe:'「成長していたいですね！」', bad:'「まあ頑張れ」' },
+  { q:'Web取材「MV撮影の一番の思い出は？」', best:'「早朝の屋上シーンで朝日が差し込んだ瞬間、全員が自然に笑顔になりました！」', safe:'「ダンスシーンが大変でした！」', bad:'「眠かったです」' },
+  { q:'「メンバーの中で一番甘えん坊なのは？」', best:'「実はみんなステージ降りると可愛いところだらけなんです！」', safe:'「末っ子メンバーかな！」', bad:'「知りません」' },
+  { q:'「落ち込んだときの気持ちの切り替え方は？」', best:'「好きな曲を大音量で聴いて、美味しいもの食べて、明日につなげます！」', safe:'「一晩寝れば忘れます！」', bad:'「引きずります」' },
+  { q:'音楽番組「カメラに向けて胸キュン台詞を！」', best:'「『今日も見つけてくれてありがとう。ずっと離さないよ』！」', safe:'「『大好きだよ！』」', bad:'「ちょっと無理です…」' },
+  { q:'「今後の個人目標を教えてください！」', best:'「歌もダンスもお芝居もレベルアップして、グループに還元したいです！」', safe:'「もっといろんな仕事がしたいです！」', bad:'「特にないです」' },
+  { q:'ライブ後囲み取材「今日の公演に点数をつけるなら？」', best:'「今日は100点！でもファンと一緒にもっと上を目指して次は200点にします！」', safe:'「90点くらいです！」', bad:'「50点です」' },
+  { q:'「スマホの待ち受けは何にしてますか？」', best:'「メンバーみんなで撮った記念写真にしてて、毎日パワーもらってます！」', safe:'「風景の写真です！」', bad:'「デフォルトのままです」' },
+  { q:'「自分を動物に例えるなら？」', best:'「ファンのみんなの声が聞こえると尻尾振って駆け寄る大型犬です！」', safe:'「猫っぽいとよく言われます！」', bad:'「わからないです」' },
+  { q:'ファンミMC「最近メンバーに感謝したことは？」', best:'「声が枯れかけたとき、何も言わずに温かい飲み物を差し入れてくれたこと！」', safe:'「いつも助けてもらってます！」', bad:'「ないですね」' },
+];
+
+const TT_EVENTS = [
+  { c:'「今日のビジュ最高すぎ！！」', best:'「ありがとう！コメント全部見てるよ〜！」', safe:'「嬉しい〜！」', bad:'「そう？」' },
+  { c:'「1曲歌ってほしい！」', best:'「ワンフレーズだけ特別に歌うね♪」', safe:'「今度配信で歌うね！」', bad:'「無理です」' },
+  { c:'「ハート送るよ〜💖」', best:'「画面いっぱいのハート届いた！大好き！」', safe:'「ありがとう〜！」', bad:'「…」' },
+  { c:'「次のライブ楽しみにしてる！」', best:'「絶対に最高の景色見せるから待っててね！」', safe:'「頑張ります！」', bad:'「まだ準備してないw」' },
+  { c:'「スクショタイムほしい！！」', best:'「OK！じゃあポーズ決めるから撮ってね📸」', safe:'「あとでやるね〜！」', bad:'「恥ずかしいから無理」' },
+  { c:'「今日の髪型めっちゃ好き！」', best:'「気づいてくれて嬉しい！お気に入りなんだ〜！」', safe:'「ありがとう！」', bad:'「寝癖だけどw」' },
+];
+
+// =========================================================================
+// 2. SOUND (Web Audio API) & CONFETTI
+// =========================================================================
+const SFX = (() => {
+  let ctx = null;
+  const ensure = () => {
+    try {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+    } catch(e){}
+  };
+  const tone = (freq, dur=0.08, type='sine', vol=0.12) => {
+    try {
+      ensure(); if (!ctx) return;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + dur);
+    } catch(e){}
+  };
+  return {
+    click: () => tone(620, 0.05, 'triangle', 0.09),
+    ok: () => { tone(523,0.08,'sine',0.12); setTimeout(()=>tone(659,0.12,'sine',0.12),70); },
+    ng: () => { tone(190,0.16,'sawtooth',0.12); setTimeout(()=>tone(140,0.18,'sawtooth',0.1),90); },
+    stamp: () => { tone(240,0.08,'triangle',0.18); setTimeout(()=>tone(780,0.14,'sine',0.14),45); },
+    star: (c=1) => tone(Math.min(1200, 480 + c*40), 0.07, 'sine', 0.1),
+    fanfare: () => [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.18,'triangle',0.14), i*85)),
+  };
+})();
+
+function fireConfetti() {
+  const c = document.getElementById('confetti-canvas'); if (!c) return;
+  const ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const pieces = Array.from({length: 60}, () => ({
+    x: Math.random()*c.width, y: -10 - Math.random()*120,
+    vx: (Math.random()-0.5)*5, vy: 2 + Math.random()*4,
+    s: 5 + Math.random()*6, col: ['#ff4fa3','#22d3ee','#facc15','#a78bfa','#34d399'][Math.floor(Math.random()*5)],
+    r: Math.random()*6, vr: (Math.random()-0.5)*0.3
+  }));
+  let t = 0;
+  const loop = () => {
+    t++; ctx.clearRect(0,0,c.width,c.height);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.col; ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s); ctx.restore();
+    });
+    if (t < 85) requestAnimationFrame(loop); else ctx.clearRect(0,0,c.width,c.height);
+  };
+  loop();
+}
+
+// =========================================================================
+// 3. STATE, HELPERS & STORAGE
+// =========================================================================
+const STORE_KEY = 'ebidan_produce_complete_v1';
+const WEEKDAYS = ['月','火','水','木','金','土','日'];
+let store = { activeId: null, groups: [] };
+let state = null;
+let rosterSelected = [];
+let rosterFilter = 'all';
+let soloSubTab = 'today';
+let soloSelectedMember = null;
+let chatMemberId = null;
+let chatChoices = [];
+let lastPenaltyPt = 0;
+let pendingTaikoCtx = null;
+
+function $(id) { return document.getElementById(id); }
+function setText(id, t) { const el=$(id); if(el) el.textContent = t; }
+function setHTML(id, h) { const el=$(id); if(el) el.innerHTML = h; }
+function openModal(id) { const el=$(id); if(el) el.classList.remove('hidden'); }
+function closeModal(id) { const el=$(id); if(el) el.classList.add('hidden'); }
+function escHtml(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function shuffleArray(arr) { const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast'); if (!t) return;
+  t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+}
+
+function formatDateFromOffset(off) {
+  const safe = Math.max(0, off || 0);
+  const w = Math.floor(safe / 7) + 1;
+  const wd = WEEKDAYS[safe % 7];
+  return `第${w}週・${wd}曜日`;
+}
+function dayWeekdayChar(off) { return WEEKDAYS[Math.max(0, off || 0) % 7]; }
+function todayStamp() { return formatDateFromOffset(state ? state.dayOffset : 0); }
+function expNeed(lv) { return Math.round(120 + (lv - 1) * 75); }
+function mExpNeed(lv) { return Math.round(100 + (lv - 1) * 60); }
+
+function getCurrentStage(g = state) {
+  for (let i = STAGES.length - 1; i >= 0; i--) {
+    const s = STAGES[i];
+    if (g.lv >= s.minLv && g.fans >= s.minFans && g.week >= s.minWeek) return s;
+  }
+  return STAGES[0];
+}
+
+function getRoleBadgesHtml(id) {
+  if (!state) return '';
+  let h = '';
+  if (state.leaderId === id) h += `<span class="role-badge role-leader">👑リーダー</span>`;
+  if (state.centerId === id) h += `<span class="role-badge role-center">⭐センター</span>`;
+  return h;
+}
+function getRoleBadgesText(id) {
+  if (!state) return '';
+  let t = '';
+  if (state.leaderId === id) t += '👑';
+  if (state.centerId === id) t += '⭐';
+  return t;
+}
+
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (Array.isArray(p.groups)) store = p;
+    }
+  } catch(e){}
+  state = store.groups.find(g => g.id === store.activeId) || store.groups[0] || null;
+}
+function save() {
+  if (state) {
+    const idx = store.groups.findIndex(g => g.id === state.id);
+    if (idx >= 0) store.groups[idx] = state;
+    else store.groups.push(state);
+    store.activeId = state.id;
+  }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch(e){}
+}
+function manualSave() { save(); SFX.ok(); showToast('💾 セーブしました！'); }
+function ensureMemberData(id) {
+  if (!state.mData[id]) state.mData[id] = { lv:1, exp:0, fans:0, todayFans:0, hp:100, dance:30, vocal:30, talk:30, kirariPt:0 };
+  const md = state.mData[id];
+  if (typeof md.todayFans !== 'number') md.todayFans = 0;
+  if (typeof md.dance !== 'number') md.dance = 30;
+  if (typeof md.vocal !== 'number') md.vocal = 30;
+  if (typeof md.talk !== 'number') md.talk = 30;
+  if (typeof md.kirariPt !== 'number') md.kirariPt = 0;
+  return md;
+}
+function ensureMemberChatLog(id) {
+  if (!state.memberChatLogs) state.memberChatLogs = {};
+  if (!state.memberChatLogs[id]) {
+    const m = MEMBER_MAP[id] || { name:'メンバー', g:'' };
+    const gName = (GROUP_MAP[m.g] && GROUP_MAP[m.g].name) || state.groupName;
+    const fans = getMemberFans(id);
+    state.memberChatLogs[id] = [
+      { id:'mc_'+id+'_1', isMe:false, name:fans[0].name, color:fans[0].color, text:`${m.name}くん今日もお疲れさま！！${gName}の活動ずっと応援してるよ😭✨` },
+      { id:'mc_'+id+'_2', isMe:false, name:fans[1].name, color:fans[1].color, text:`グルチャ開いたら${m.name}くんの通知来てて幸せすぎる💖` }
+    ];
+  }
+  return state.memberChatLogs[id];
+}
+
+function createNewGroupState(name, memberIds, leaderId, centerId) {
+  const off = 0;
+  const formed = `${formatDateFromOffset(off)}（活動1日目）`;
+  const mData = {};
+  memberIds.forEach(id => { mData[id] = { lv:1, exp:0, fans:0, todayFans:0, hp:100, dance:30, vocal:30, talk:30, kirariPt:0 }; });
+  const lId = leaderId && memberIds.includes(leaderId) ? leaderId : memberIds[0];
+  const cId = centerId && memberIds.includes(centerId) ? centerId : (memberIds[1] || memberIds[0]);
+  const g = {
+    id: 'grp_' + Date.now() + Math.random().toString(36).slice(2,6),
+    groupName: name || 'EBiDAN DREAM',
+    memberIds: [...memberIds],
+    leaderId: lId, centerId: cId, mData,
+    dayOffset: off, week: 1, day: 1,
+    lv: 1, exp: 0, fans: 0, hp: 100, kirariPt: 0, stageRank: 1,
+    endingShown: false,
+    groupFormedDate: formed, groupFormedOffset: off,
+    stampedDays: {}, groupEvents: [],
+    todaySoloDone: {}, todaySoloLogs: [], todayGroupLogs: [], todayChatCount: 0,
+    yesterdaySolo: [], soloHistory: [], diary: [], chatLog: [],
+  };
+  const firstM = MEMBER_MAP[memberIds[0]]?.name || 'メンバー';
+  g.diary.push({
+    id:'d_form_'+Date.now(), date:formed, type:'auto', tag:'#結成記念',
+    text:`【結成記念】「${g.groupName}」（${memberIds.length}人）結成！👑リーダー：${MEMBER_MAP[lId]?.name} ／ ⭐センター：${MEMBER_MAP[cId]?.name}。アリーナツアー成功を目指そう！`
+  });
+  for (let i = 0; i < 2; i++) {
+    const fu = FAN_USERS[i];
+    g.chatLog.push({ id:'c'+i, isMe:false, name:fu.name, color:fu.color, text:FAN_OPENERS[i].replace(/\{m\}/g, firstM) });
+  }
+  return g;
+}
+
+function generateWeeklyEvents() {
+  const st = getCurrentStage();
+  state.stageRank = st.rank;
+  state.groupEvents = st.jobs.map((j, i) => ({
+    ...j,
+    weekday: st.weekdays[i] || st.weekdays[st.weekdays.length - 1],
+    uid: `ev_w${state.week}_${i}_${Date.now()}`,
+    done: false
+  }));
+}
+
+// =========================================================================
+// 4. TITLE & ROSTER
+// =========================================================================
+function renderTitleScreen() {
+  const hasSave = store.groups.length > 0 && state;
+  const prev = $('title-save-preview');
+  const btnC = $('btn-continue');
+  const btnS = $('btn-title-switch');
+  if (hasSave) {
+    btnC.classList.remove('hidden'); btnS.classList.remove('hidden'); prev.classList.remove('hidden');
+    prev.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-size:15px;font-weight:900;color:#fff;">${escHtml(state.groupName)}</span>
+        <span class="badge b-cyan">第${state.week}週・${dayWeekdayChar(state.dayOffset)}曜</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px;">
+        <span class="badge b-gold">👥 ファン ${state.fans}</span>
+        <span class="badge b-pink">✨ キラリ ${state.kirariPt}pt</span>
+        <span class="badge b-violet">📅 結成 ${escHtml(state.groupFormedDate)}</span>
+      </div>`;
+  } else {
+    btnC.classList.add('hidden'); btnS.classList.add('hidden'); prev.classList.add('hidden');
+  }
+}
+
+function backToTitle() {
+  SFX.click();
+  $('screen-main').classList.add('hidden'); $('screen-roster').classList.add('hidden'); $('screen-title').classList.remove('hidden');
+  renderTitleScreen();
+}
+function continueSavedGame() { SFX.click(); if (!state) return openRosterNewGroup(); enterMainGame(); }
+function openRosterNewGroup() {
+  $('screen-title').classList.add('hidden'); $('screen-main').classList.add('hidden'); $('screen-roster').classList.remove('hidden');
+  rosterSelected = []; rosterFilter = 'all'; $('roster-group-name').value = ''; $('roster-search').value = '';
+  renderRoster();
+}
+
+function renderRoster() {
+  const q = ($('roster-search').value || '').trim().toLowerCase();
+  setHTML('roster-filters', [
+    `<button class="filter-pill ${rosterFilter==='all'?'active':''}" onclick="rosterFilter='all';renderRoster()">全70人</button>`,
+    ...GROUPS.map(g => `<button class="filter-pill ${rosterFilter===g.id?'active':''}" onclick="rosterFilter='${g.id}';renderRoster()">${g.name}</button>`)
+  ].join(''));
+  const list = MEMBERS.filter(m => {
+    if (rosterFilter !== 'all' && m.g !== rosterFilter) return false;
+    if (q && !m.name.toLowerCase().includes(q) && !GROUP_MAP[m.g].name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const ug = new Set(rosterSelected.map(id => MEMBER_MAP[id]?.g)).size;
+  const chem = ug >= 4 ? '🌈 超ドリームケミ！' : ug >= 2 ? '✨ 越境ケミストリー◎' : '🤝 絆チーム！';
+  setText('roster-selected-info', `選択中：${rosterSelected.length} / 9人（3〜9人）｜${rosterSelected.length ? chem : 'メンバーを選んでね'}`);
+  setHTML('roster-grid', list.map(m => {
+    const g = GROUP_MAP[m.g], sel = rosterSelected.includes(m.id);
+    return `<button class="mem-pick ${sel?'selected':''}" onclick="toggleRosterMember('${m.id}')">
+      <span class="g-tag" style="background:${g.color}">${g.name}</span>
+      <span style="font-size:13px;font-weight:900;">${sel?'✅ ':''}${m.name}</span>
+    </button>`;
+  }).join(''));
+  syncRosterRoleSelects();
+}
+
+function syncRosterRoleSelects() {
+  const lSel = $('roster-leader-select'), cSel = $('roster-center-select');
+  if (!lSel || !cSel) return;
+  const curL = lSel.value, curC = cSel.value;
+  if (!rosterSelected.length) {
+    lSel.innerHTML = `<option value="">メンバーを選んでね</option>`;
+    cSel.innerHTML = `<option value="">メンバーを選んでね</option>`;
+    return;
+  }
+  const opts = rosterSelected.map(id => `<option value="${id}">${escHtml(MEMBER_MAP[id]?.name || id)}</option>`).join('');
+  lSel.innerHTML = opts; cSel.innerHTML = opts;
+  lSel.value = rosterSelected.includes(curL) ? curL : rosterSelected[0];
+  cSel.value = rosterSelected.includes(curC) ? curC : (rosterSelected[1] || rosterSelected[0]);
+}
+
+function autoPickRoles() {
+  if (!rosterSelected.length) { showToast('先にメンバーを選んでね！'); return; }
+  const sh = shuffleArray(rosterSelected);
+  $('roster-leader-select').value = sh[0];
+  $('roster-center-select').value = sh[1] || sh[0];
+  SFX.ok(); showToast('🎲 リーダー＆センターをおまかせ決定！');
+}
+function toggleRosterMember(id) {
+  SFX.click();
+  if (rosterSelected.includes(id)) rosterSelected = rosterSelected.filter(x => x !== id);
+  else if (rosterSelected.length < 9) rosterSelected.push(id);
+  else showToast('最大9人まで選択できます！');
+  renderRoster();
+}
+function pickRandomFive() { SFX.ok(); rosterSelected = shuffleArray(MEMBERS).slice(0, 5).map(m => m.id); renderRoster(); }
+function clearRosterSelection() { SFX.click(); rosterSelected = []; renderRoster(); }
+
+function confirmGroupFormation() {
+  if (rosterSelected.length < 3) { showToast('3人以上のメンバーを選んでください！'); SFX.ng(); return; }
+  const name = ($('roster-group-name').value || '').trim() || 'EBiDAN DREAM';
+  const lId = $('roster-leader-select').value || rosterSelected[0];
+  const cId = $('roster-center-select').value || rosterSelected[1] || rosterSelected[0];
+  state = createNewGroupState(name, rosterSelected, lId, cId);
+  generateWeeklyEvents(); save();
+  SFX.fanfare(); fireConfetti();
+  showToast(`🎉 「${name}」結成！（${state.groupFormedDate}）`);
+  enterMainGame(); openStampModal();
+}
+
+function openRoleModal() {
+  if (!state) return;
+  const opts = state.memberIds.map(id => `<option value="${id}">${escHtml(MEMBER_MAP[id]?.name || id)}</option>`).join('');
+  $('modal-leader-select').innerHTML = opts; $('modal-center-select').innerHTML = opts;
+  $('modal-leader-select').value = state.leaderId || state.memberIds[0];
+  $('modal-center-select').value = state.centerId || state.memberIds[1] || state.memberIds[0];
+  openModal('modal-roles');
+}
+function saveRoleChanges() {
+  state.leaderId = $('modal-leader-select').value;
+  state.centerId = $('modal-center-select').value;
+  save(); closeModal('modal-roles'); SFX.ok();
+  showToast('👑 リーダー＆⭐ センターを更新しました！');
+  renderAll();
+}
+
+// =========================================================================
+// 5. MAIN GAME NAVIGATION & RENDERING
+// =========================================================================
+function enterMainGame() {
+  $('screen-title').classList.add('hidden'); $('screen-roster').classList.add('hidden'); $('screen-main').classList.remove('hidden');
+  if (!state.groupEvents || !state.groupEvents.length) generateWeeklyEvents();
+  if (!soloSelectedMember || !state.memberIds.includes(soloSelectedMember)) soloSelectedMember = state.memberIds[0];
+  if (!chatMemberId || !state.memberIds.includes(chatMemberId)) chatMemberId = state.memberIds[0];
+  refreshChatChoices(true);
+  switchTab('home');
+  renderAll();
+}
+
+function switchTab(tab) {
+  SFX.click();
+  ['home','schedule','solo','chat','diary'].forEach(t => {
+    $(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
+    $(`nav-${t}`)?.classList.toggle('active', t === tab);
+  });
+  if (tab === 'home') renderHome();
+  if (tab === 'schedule') renderSchedule();
+  if (tab === 'solo') renderSolo();
+  if (tab === 'chat') renderChat();
+  if (tab === 'diary') renderDiary();
+}
+
+function renderAll() { renderHud(); renderIncompleteBanner(); renderHome(); renderSchedule(); renderSolo(); renderChat(); renderDiary(); }
+
+function renderHud() {
+  const daysSince = (state.dayOffset - state.groupFormedOffset) + 1;
+  setText('hud-group-name', state.groupName);
+  setText('hud-stage-badge', `Lv.${state.lv}`);
+  setText('hud-date-line', `📅 ${todayStamp()} ｜ 活動${daysSince}日目`);
+  setText('hud-fans', `👥 ファン ${state.fans}`);
+  setText('hud-kirari', `✨ キラリ ${state.kirariPt}pt`);
+  setText('hud-hp', `💚 体力 ${state.hp}`);
+}
+
+function getIncompleteReport(g = state) {
+  const items = [];
+  if (!g.stampedDays[g.dayOffset]) items.push('🌸 今日の日付スタンプが未押印');
+  const todayWd = dayWeekdayChar(g.dayOffset);
+  (g.groupEvents || []).filter(e => !e.done && e.weekday === todayWd).forEach(e => items.push(`${e.ico} 本日(${todayWd})のグループ仕事「${e.name}」が未完了`));
+  const unDoneSolo = g.memberIds.filter(id => !g.todaySoloDone[id]).map(id => MEMBER_MAP[id]?.name);
+  if (unDoneSolo.length > 0) items.push(`✨ ソロ予定が未実施（${unDoneSolo.join('・')}）`);
+  return { items, totalCount: items.length };
+}
+
+function renderIncompleteBanner() {
+  const b = $('global-warn-banner'); if (!b) return;
+  const rep = getIncompleteReport();
+  if (!rep.totalCount) { b.classList.add('hidden'); return; }
+  b.classList.remove('hidden');
+  b.innerHTML = `<div style="font-weight:900;color:#fecdd3;margin-bottom:2px;">⚠️ 未完了の仕事があります！（${rep.totalCount}件）</div>
+    <div style="color:#fde68a;font-size:11px;">${rep.items.slice(0,3).map(escHtml).join(' ／ ')}</div>`;
+}
+
+function openIncompleteWarning(desc, btnTxt, onProceed) {
+  const rep = getIncompleteReport();
+  setText('inc-desc', desc);
+  setHTML('inc-list', rep.items.map(x => `<div class="log-item">${escHtml(x)}</div>`).join(''));
+  const btn = $('inc-proceed-btn'); btn.textContent = btnTxt;
+  btn.onclick = () => { closeModal('modal-incomplete'); onProceed(); };
+  openModal('modal-incomplete');
+}
+
+function renderHome() {
+  const daysSince = (state.dayOffset - state.groupFormedOffset) + 1;
+  const st = getCurrentStage();
+  setText('home-formed-stamp', `📅 結成：${state.groupFormedDate} / 活動${daysSince}日目`);
+  setText('home-stage-name', st.name);
+  const need = expNeed(state.lv);
+  setText('home-exp-txt', `${state.exp} / ${need}`);
+  $('home-exp-bar').style.width = `${Math.min(100, (state.exp/need)*100)}%`;
+
+  setHTML('home-members', state.memberIds.map(id => {
+    const m = MEMBER_MAP[id], g = GROUP_MAP[m.g], md = ensureMemberData(id), done = !!state.todaySoloDone[id];
+    return `<button class="mem-card-btn" onclick="openMemberStats('${id}')">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="g-tag" style="background:${g.color}">${g.name}</span>
+        <span style="font-size:10px;color:${done?'var(--green)':'var(--text-dim)'};font-weight:800;">${done?'✅ソロ済':'未'}</span>
+      </div>
+      <div style="font-size:13px;font-weight:900;margin-top:4px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">${m.name} ${getRoleBadgesHtml(id)} <span style="font-size:10.5px;color:var(--cyan);">Lv.${md.lv}</span></div>
+      <div class="mini-stat-row">
+        <span>💃${md.dance}</span><span>🎤${md.vocal}</span><span>🗣️${md.talk}</span>
+        <span style="color:var(--gold);">✨${md.kirariPt}</span>
+        <span style="color:#a7f3d0;">👥${md.fans}${md.todayFans>0?`(+${md.todayFans})`:''}</span>
+      </div>
+    </button>`;
+  }).join(''));
+
+  const yList = state.yesterdaySolo || [];
+  setHTML('home-yesterday-solo', yList.length
+    ? yList.map(l => `<div style="margin-bottom:4px;">📅 ${escHtml(l.date)} ｜ <b>${escHtml(l.memberName)}</b>「${escHtml(l.actName)}」 (${l.pt>=0?'+':''}${l.pt}pt)</div>`).join('')
+    : 'まだ昨日のソロ記録はありません。');
+}
+
+function renderSchedule() {
+  const daysSince = (state.dayOffset - state.groupFormedOffset) + 1;
+  const st = getCurrentStage();
+  const todayWd = dayWeekdayChar(state.dayOffset);
+  setText('sched-formed-stamp', `活動${daysSince}日目`);
+  setText('sched-stage-desc', `${st.name}（固定曜日：${st.weekdays.join('・')}）｜${st.desc}`);
+
+  setHTML('sched-week-cal', WEEKDAYS.map(wd => {
+    const ev = state.groupEvents.find(e => e.weekday === wd);
+    const isToday = wd === todayWd;
+    const cls = ['week-cal-cell', isToday?'today':'', ev?(ev.done?'job-done':'job-pending'):''].filter(Boolean).join(' ');
+    const tagHtml = ev ? (ev.done ? `<span class="week-cal-tag" style="color:var(--green);">✅<br>完了</span>` : `<span class="week-cal-tag" style="color:#fbcfe8;">👥<br>仕事</span>`) : `<span class="week-cal-tag" style="color:var(--text-dim);">オフ</span>`;
+    return `<div class="${cls}"><span class="week-cal-wd">${wd}${isToday?'•':''}</span>${tagHtml}</div>`;
+  }).join(''));
+
+  const todayEvents = state.groupEvents.filter(e => e.weekday === todayWd);
+  if (!todayEvents.length) {
+    setHTML('sched-jobs', `<div style="background:rgba(255,255,255,0.04);border:1.5px dashed var(--line);border-radius:14px;padding:18px 14px;text-align:center;">
+      <div style="font-size:22px;margin-bottom:4px;">☕</div>
+      <div style="font-size:13.5px;font-weight:900;color:#e2e8f0;">本日はオフ日です（グループ仕事なし）</div>
+      <div style="font-size:11.5px;color:var(--text-dim);margin-top:4px;">次のグループ仕事曜日：${st.weekdays.join('・')}</div>
+    </div>`);
+    return;
+  }
+  setHTML('sched-jobs', todayEvents.map(ev => `
+    <div style="background:rgba(255,255,255,0.05);border:1.5px solid ${ev.done?'rgba(52,211,153,0.45)':'var(--line)'};border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <div>
+        <div style="font-size:13.5px;font-weight:900;">${ev.ico} ${ev.name} <span class="badge b-violet">${ev.weekday}曜</span> ${ev.done?'<span class="badge b-green">完了</span>':''}</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${ev.desc}</div>
+        <div style="font-size:10.5px;color:var(--gold);margin-top:3px;">EXP+${ev.exp} / ファン+${ev.fans} / 体力-${ev.hpCost}</div>
+      </div>
+      <button class="${ev.done?'btn-ghost':'btn-primary'} btn-sm" ${ev.done?'disabled':''} onclick="launchGroupJob('${ev.uid}')">${ev.done?'済':'挑戦'}</button>
+    </div>`).join(''));
+}
+
+// =========================================================================
+// 6. TODAY'S STAMP MODAL
+// =========================================================================
+function openStampModal() {
+  setText('stamp-modal-title', `第${state.week}週・${dayWeekdayChar(state.dayOffset)}曜日`);
+  setText('stamp-week-label', `WEEK ${state.week}`);
+  const startOff = state.dayOffset - (state.day - 1);
+  setHTML('stamp-grid', WEEKDAYS.map((w, i) => {
+    const off = startOff + i, stamped = !!state.stampedDays[off], isToday = (i + 1) === state.day;
+    const dayNum = (off - state.groupFormedOffset) + 1;
+    return `<div class="stamp-box ${stamped?'stamped':isToday?'today':''}">
+      <span>${w}</span>
+      ${stamped ? `<span class="stamp-mark">🌸</span><span style="font-size:9px;">済</span>` : `<span style="font-size:9px;opacity:0.55;">${dayNum}日目</span>`}
+    </div>`;
+  }).join(''));
+  const btn = $('btn-press-stamp');
+  if (state.stampedDays[state.dayOffset]) { btn.textContent = '✅ 本日のスタンプ押印済み！'; btn.disabled = true; }
+  else { btn.textContent = '🌸 日付スタンプを押す！'; btn.disabled = false; }
+  openModal('modal-stamp');
+}
+function pressTodayStamp() {
+  if (state.stampedDays[state.dayOffset]) return;
+  state.stampedDays[state.dayOffset] = todayStamp();
+  addDiary(`🌸 活動手帳に日付スタンプを押印！（${todayStamp()}）`, 'auto', '#成長記録');
+  SFX.stamp(); fireConfetti(); save(); openStampModal(); renderAll();
+  showToast('🌸 日付スタンプを押しました！');
+}
+
+// =========================================================================
+// 7. GROUP SWITCHER
+// =========================================================================
+function openSwitchGroupModal(force=false) {
+  if (!force && state && !$('screen-main').classList.contains('hidden')) {
+    const rep = getIncompleteReport();
+    if (rep.totalCount > 0) {
+      openIncompleteWarning('未完了の活動があります。このままグループ切替画面を開きますか？', '切替画面へ', () => openSwitchGroupModal(true));
+      return;
+    }
+  }
+  setHTML('switch-list', store.groups.map(g => {
+    const isCur = state && g.id === state.id;
+    const inc = getIncompleteReport(g).totalCount;
+    return `<div class="log-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;${isCur?'border-color:var(--cyan);':''}">
+      <div>
+        <div style="font-size:13.5px;font-weight:900;">${escHtml(g.groupName)} ${isCur?'<span class="badge b-cyan">プレイ中</span>':''}</div>
+        <div style="font-size:10.5px;color:var(--text-dim);">${g.memberIds.length}人｜第${g.week}週・${dayWeekdayChar(g.dayOffset)}曜｜ファン${g.fans}｜未完了${inc}件</div>
+      </div>
+      <div style="display:flex;gap:5px;">
+        ${!isCur?`<button class="btn-cyan btn-sm" onclick="switchToGroup('${g.id}')">切替</button>`:''}
+        <button class="btn-danger btn-sm" onclick="deleteGroup('${g.id}')">削除</button>
+      </div>
+    </div>`;
+  }).join('') || '<div class="log-item">保存されたグループはありません。</div>');
+  openModal('modal-switch');
+}
+function switchToGroup(id) {
+  const target = store.groups.find(g => g.id === id); if (!target) return;
+  store.activeId = target.id; state = target; save(); closeModal('modal-switch'); SFX.ok(); enterMainGame();
+  showToast(`🔄 「${state.groupName}」に切り替えました！`);
+}
+function deleteGroup(id) {
+  store.groups = store.groups.filter(g => g.id !== id);
+  if (state && state.id === id) state = store.groups[0] || null;
+  store.activeId = state ? state.id : null; save();
+  if (!state) { closeModal('modal-switch'); backToTitle(); } else openSwitchGroupModal(true);
+}
+
+// =========================================================================
+// 8. SOLO ACTIVITIES (ONCE PER DAY PER MEMBER)
+// =========================================================================
+function setSoloSubTab(sub) {
+  soloSubTab = sub;
+  ['today','yesterday','history'].forEach(s => {
+    $(`solo-sub-${s}`)?.classList.toggle('active', s === sub);
+    $(`solo-pane-${s}`)?.classList.toggle('hidden', s !== sub);
+  });
+  renderSolo();
+}
+function renderSolo() {
+  if (!soloSelectedMember || !state.memberIds.includes(soloSelectedMember)) soloSelectedMember = state.memberIds[0];
+  setHTML('solo-member-pills', state.memberIds.map(id => {
+    const m = MEMBER_MAP[id], done = !!state.todaySoloDone[id];
+    return `<button class="filter-pill ${soloSelectedMember===id?'active':''}" onclick="soloSelectedMember='${id}';renderSolo()">${done?'✅ ':''}${getRoleBadgesText(id)}${m.name}</button>`;
+  }).join(''));
+
+  const m = MEMBER_MAP[soloSelectedMember], md = ensureMemberData(soloSelectedMember);
+  const doneToday = !!state.todaySoloDone[soloSelectedMember];
+  const wd = dayWeekdayChar(state.dayOffset);
+  setHTML('solo-detail-card', `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+      <span style="font-size:14.5px;font-weight:900;color:#fbcfe8;">✨ 本日 (${wd}曜日) のソロ予定</span>
+      <span class="badge b-violet">${m.name} ${getRoleBadgesText(soloSelectedMember)} Lv.${md.lv}</span>
+    </div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 4px;">
+      <span class="badge ${md.lv>=2?'b-green':'b-lock'}">${md.lv>=2?'✓':'🔒'} Lv.2 SNS/スナップ</span>
+      <span class="badge ${md.lv>=3?'b-green':'b-lock'}">${md.lv>=3?'✓':'🔒'} Lv.3 ラジオ/Web</span>
+      <span class="badge ${md.lv>=4?'b-green':'b-lock'}">${md.lv>=4?'✓':'🔒'} Lv.4 雑誌/バラエティ</span>
+      <span class="badge ${md.lv>=5?'b-green':'b-lock'}">${md.lv>=5?'✓':'🔒'} Lv.5 ドラマ/冠/写真集</span>
+    </div>
+    ${doneToday ? `<div style="margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(52,211,153,0.16);border:1px solid var(--green);font-size:12px;font-weight:800;color:#a7f3d0;">✅ 本日のソロ完了！（${escHtml(state.todaySoloDone[soloSelectedMember])}）※1日1回まで。他のメンバーを選んでね！</div>` : ''}
+    <div class="solo-grid">
+      ${SOLO_ACTIONS.map(a => {
+        const lockedLv = md.lv < a.minLv, disabled = lockedLv || doneToday;
+        return `<button class="solo-card ${a.highlight?'highlight-tiktok':''} ${lockedLv||doneToday?'locked':''}" ${disabled?'disabled':''} onclick="runSoloAction('${soloSelectedMember}','${a.id}')">
+          <div class="solo-card-head">
+            <span>${lockedLv?'🔒 ':''}${a.ico} ${a.name}</span>
+            <span class="solo-tag">${lockedLv?`Lv.${a.minLv}解放`:a.tag}</span>
+          </div>
+          <div style="font-size:10.5px;color:var(--text-dim);">EXP+${a.exp} / ファン+${a.fans} / 体力${a.hpCost>=0?'-'+a.hpCost:'+'+(-a.hpCost)}</div>
+        </button>`;
+      }).join('')}
+    </div>
+  `);
+
+  const yList = state.yesterdaySolo || [];
+  setHTML('solo-yesterday-list', yList.length ? yList.map(l => `<div class="log-item">📅 ${escHtml(l.date)} ｜ <b>${escHtml(l.memberName)}</b>「${escHtml(l.actName)}」 (${l.pt>=0?'+':''}${l.pt}pt)</div>`).join('') : '<div class="log-item">昨日のソロ仕事はまだありません。</div>');
+  const hList = state.soloHistory || [];
+  setHTML('solo-history-list', hList.length ? hList.map(l => `<div class="log-item">📅 ${escHtml(l.date)} ｜ <b>${escHtml(l.memberName)}</b>「${escHtml(l.actName)}」 (${l.pt>=0?'+':''}${l.pt}pt)</div>`).join('') : '<div class="log-item">ソロ履歴はまだありません。</div>');
+}
+
+const SOLO_COMMENTS = {
+  dance: {
+    high: ['「身体がめちゃくちゃ軽くて、過去一のキレ出たよ！見ててくれた？」', '「ステップ完璧にハマった！次のステージで絶対みんなを圧倒するぞ🔥」'],
+    mid:  ['「いい汗かいた〜！{act}、確実に成長してる実感あるよ！」', '「細かい音取りもう少し磨きたいな。でも楽しかった！」'],
+    low:  ['「くぅ〜、ちょっとズレちゃった！次は絶対ノーミスで決めてみせる！」', '「悔しいけどこれも練習！ストレッチしてまた挑戦するね」'],
+  },
+  live: {
+    high: ['「リズムも声もバッチリ噛み合った！最高に気持ちよかったよ〜🎤」', '「今日の仕上がり神レベル！{group}のライブ楽しみにしてて！」'],
+    mid:  ['「{act}お疲れさま！いいリズム感つかめてきた気がする！」', '「歌うのってやっぱり楽しいね。もっと表現力上げていきたいな」'],
+    low:  ['「ちょっと力入っちゃったかも…！次はリラックスして歌い切るぞ」', '「悔しいところあったけど、絶対に本番までには仕上げてくる！」'],
+  },
+  choice: {
+    high: ['「今日の受け答え、我ながら神回答だった気がする！褒めて〜✨」', '「ファンにもスタッフさんにも笑顔になってもらえて嬉しかったよ！」'],
+    mid:  ['「{act}楽しかった！自分の言葉でちゃんと伝えられたと思う！」', '「次はこの経験活かして、もっと面白いトーク目指すね」'],
+    low:  ['「うわ〜、もう少し上手いこと言いたかったな…反省！」', '「次は緊張せずにもっと自分らしく話せるように頑張る！」'],
+  },
+  tiktok: {
+    high: ['「コメントもハートも止まらなくて幸せすぎた！スクショ宝物にしてね📱💖」', '「みんなのおかげで大盛り上がりだったよ！またすぐ配信するね〜」'],
+    mid:  ['「{act}来てくれてありがとう！みんなのコメント全部元気出るよ〜」', '「画面越しでもみんなの笑顔が見えた気がしたよ😊」'],
+    low:  ['「ちょっと焦っちゃった場面もあったけど、来てくれて本当にありがとう！」', '「次はもっとスムーズに神対応できるようにリベンジ配信するぞ！」'],
+  },
+  rest: {
+    high: ['「呼吸が整って身体ポカポカ！体力フル回復したよ〜☕✨」', '「めちゃくちゃスッキリした！これで明日も全力で駆け抜けられる！」'],
+    mid:  ['「いいリフレッシュになった〜！深呼吸って大事だね」', '「ちょっと休んで元気戻ってきたよ。無理せず頑張るね」'],
+    low:  ['「ストレッチして少し落ち着いたよ。今日もちゃんと早く寝るね！」', '「ゆっくり息を整えて、明日に備えるよ〜」'],
+  },
+  uchiwa: {
+    high: ['「うちわファンサ全部バッチリ決まった！画面の前の君にも届いた？💖」', '「コメント欄も大盛り上がりで楽しすぎたよ〜！」'],
+    mid:  ['「{act}いい感じに撮れたよ！アップされるの楽しみにしててね！」', '「いろんなポーズできて楽しかった！また企画したいな」'],
+    low:  ['「ちょっと焦ってポーズ迷っちゃったw 次はもっとキレッキレでやるね！」', '「次はもっとたくさんのリクエストに応えられるようにするぞ！」'],
+  },
+  photo: {
+    high: ['「カメラマンさんに『最高！』って褒められたよ📸✨ 仕上がりが楽しみ！」', '「動くシャッターチャンス全部バッチリ決めた！神ショット連発だよ！」'],
+    mid:  ['「{act}すごく楽しかった！いい表情たくさん撮れたと思う！」', '「光の当たり方も綺麗で、雰囲気ある写真になってるはず〜」'],
+    low:  ['「ちょっとタイミング外しちゃったカットもあったけど、次はバッチリ決めるね！」', '「表情のバリエーションもっと増やしたいな。次回リベンジ！」'],
+  },
+  reflex: {
+    high: ['「反射神経冴えわたってた！収録中もスタジオ爆笑だったよ〜📺」', '「バッチリ爪痕残せた気がする！オンエア楽しみにしててね！」'],
+    mid:  ['「{act}めっちゃ刺激的だった！バラエティもっと出たいな〜」', '「瞬発力鍛えられた気がする！いい経験になったよ」'],
+    low:  ['「ダミーに引っかかっちゃった〜！悔しいから次は絶対騙されないぞ！」', '「一瞬の判断って難しいね…！次はもっと集中していくよ」'],
+  },
+};
+function getSoloComment(act, memberName, pt) {
+  const cat = act.type === 'choice' ? 'choice' : (SOLO_COMMENTS[act.type] ? act.type : 'choice');
+  const tier = pt >= 260 ? 'high' : (pt >= 90 ? 'mid' : 'low');
+  const list = SOLO_COMMENTS[cat][tier];
+  const tpl = list[Math.floor(Math.random() * list.length)];
+  return tpl.replace(/\{act\}/g, act.name).replace(/\{group\}/g, state.groupName).replace(/\{m\}/g, memberName);
+}
+
+function runSoloAction(memberId, actId) {
+  if (state.todaySoloDone[memberId]) { showToast('このメンバーのソロ予定は本日完了済みです！（1日1回まで）'); return; }
+  const act = SOLO_ACTIONS.find(a => a.id === actId); if (!act) return;
+  SFX.click(); lastPenaltyPt = 0;
+  const finish = (pt, customHpDelta) => {
+    state.todaySoloDone[memberId] = act.name;
+    const m = MEMBER_MAP[memberId] || { name:'メンバー', g:'' };
+    const g = GROUP_MAP[m.g] || { name:state.groupName, color:'#ff4fa3' };
+    const mName = m.name;
+    const mdBefore = ensureMemberData(memberId);
+    const prevLv = mdBefore.lv;
+    const effHpCost = (typeof customHpDelta === 'number') ? customHpDelta : act.hpCost;
+    state.todaySoloLogs.push({ date: `${todayStamp()}（活動${(state.dayOffset-state.groupFormedOffset)+1}日目）`, memberId, memberName: mName, actName: act.name, pt });
+    const statKey = (act.type==='dance') ? 'dance' : (act.type==='live') ? 'vocal' : (act.type==='choice'||act.type==='tiktok'||act.type==='uchiwa'||act.type==='reflex') ? 'talk' : '';
+    const gainExp = Math.max(5, act.exp + Math.round(pt/10));
+    const gainFans = Math.max(0, act.fans + Math.round(pt/5));
+    const statLabel = statKey==='dance'?'💃ダンス':statKey==='vocal'?'🎤ボーカル':statKey==='talk'?'🗣️トーク':'✨全ステータス';
+    grantMemberExp(memberId, gainExp, gainFans, effHpCost, statKey);
+    grantGroupExp(Math.round(act.exp * 0.4), Math.round(act.fans * 0.5));
+    const mdAfter = ensureMemberData(memberId);
+    const lvUp = mdAfter.lv > prevLv;
+    const pen = lastPenaltyPt;
+    addDiary(`✨ ${mName} ソロ「${act.name}」完了（${pt>=0?'+':''}${pt}pt${pen>0?` / 減点-${pen}pt`:''}）`, 'auto', '#成長記録');
+    lastPenaltyPt = 0; save(); renderAll();
+
+    // Rich solo result modal with member comment
+    const comment = getSoloComment(act, mName, pt);
+    setText('sr-title', `${act.ico} ${mName}「${act.name}」完了！`);
+    setHTML('sr-member-meta', `<span class="g-tag" style="background:${g.color}">${g.name}</span> ${getRoleBadgesHtml(memberId)} <span class="badge b-cyan">Lv.${mdAfter.lv}</span>`);
+    setHTML('sr-chips', `
+      <span class="badge b-pink">${pt>=0?'+':''}${pt}pt</span>
+      <span class="badge b-cyan">EXP +${gainExp}</span>
+      <span class="badge b-gold">ファン +${gainFans}</span>
+      <span class="badge ${effHpCost<=0?'b-green':'b-violet'}">体力 ${effHpCost<=0?'+'+(-effHpCost):'-'+effHpCost}</span>
+      <span class="badge b-green">${statLabel} UP</span>
+      ${lvUp?`<span class="badge b-gold">🌟 Lv.${mdAfter.lv} UP!</span>`:''}
+      ${pen>0?`<span class="badge b-red">減点 -${pen}pt</span>`:''}
+    `);
+    setText('sr-comment-head', `💬 ${mName}からの一言`);
+    setText('sr-comment-body', comment);
+    SFX.ok();
+    openModal('modal-solo-result');
+  };
+  if (act.type === 'live') openSongPicker(`${act.ico} ${act.name}`, finish);
+  else if (act.type === 'dance') startRandomDanceGame(`${act.ico} ${act.name}`, finish, false);
+  else if (act.type === 'choice') startChoiceGame(`${act.ico} ${act.name}`, 3 + Math.floor(Math.random()*2), finish);
+  else if (act.type === 'tiktok') startTikTokGame(`${act.ico} ${act.name}`, finish, memberId);
+  else if (act.type === 'rest') startRelaxGame(finish);
+  else if (act.type === 'uchiwa') startUchiwaGame(`${act.ico} ${act.name}`, finish);
+  else if (act.type === 'photo') startPhotoGame(`${act.ico} ${act.name}`, finish, act.id);
+  else if (act.type === 'reflex') startReflexGame(`${act.ico} ${act.name}`, 4, finish);
+}
+
+// =========================================================================
+// 9. PROGRESSION, ENDING & AUTO MEMBER DIARY
+// =========================================================================
+function openMemberStats(id) {
+  const m = MEMBER_MAP[id]; if (!m) return;
+  const g = GROUP_MAP[m.g], md = ensureMemberData(id);
+  const need = mExpNeed(md.lv), expPct = Math.min(100, (md.exp / need) * 100);
+  const statBar = (label, val, grad) => `
+    <div class="stat-row">
+      <div class="stat-label"><span>${label}</span><span>${val}</span></div>
+      <div class="bar-track" style="height:10px;"><div class="stat-bar-fill" style="width:${Math.min(100, val)}%;background:${grad};"></div></div>
+    </div>`;
+  setHTML('ms-body', `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <div style="width:48px;height:48px;border-radius:50%;background:${g.color};display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;flex-shrink:0;">${escHtml(m.name.slice(0,1))}</div>
+      <div>
+        <div style="font-size:18px;font-weight:900;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">${escHtml(m.name)} ${getRoleBadgesHtml(id)}</div>
+        <div style="display:flex;gap:5px;margin-top:3px;flex-wrap:wrap;">
+          <span class="g-tag" style="background:${g.color}">${g.name}</span>
+          <span class="badge b-cyan">Lv.${md.lv}</span>
+          <span class="badge b-green">体力 ${md.hp}</span>
+        </div>
+      </div>
+    </div>
+    <div class="stat-grid-2">
+      <div class="stat-kpi">
+        <div style="font-size:10.5px;color:var(--text-dim);font-weight:800;">👥 累計ファン数</div>
+        <div style="font-size:20px;font-weight:900;color:var(--gold);margin-top:2px;">${md.fans}</div>
+        <div style="font-size:10.5px;color:var(--green);font-weight:900;">今日 +${md.todayFans}</div>
+      </div>
+      <div class="stat-kpi">
+        <div style="font-size:10.5px;color:var(--text-dim);font-weight:800;">✨ キラリ参加pt</div>
+        <div style="font-size:20px;font-weight:900;color:var(--pink);margin-top:2px;">${md.kirariPt} pt</div>
+        <div style="font-size:10.5px;color:#cbd5e1;font-weight:800;">グルチャ交流</div>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-label"><span>⭐ 経験値（Lv.${md.lv}）</span><span>${md.exp} / ${need}</span></div>
+      <div class="bar-track" style="height:8px;"><div class="bar-fill" style="width:${expPct}%;"></div></div>
+    </div>
+    ${statBar('💃 ダンス', md.dance, 'linear-gradient(90deg,#f43f5e,#fb923c)')}
+    ${statBar('🎤 ボーカル', md.vocal, 'linear-gradient(90deg,#06b6d4,#6366f1)')}
+    ${statBar('🗣️ トーク・表現力', md.talk, 'linear-gradient(90deg,#f59e0b,#facc15)')}
+  `);
+  SFX.click();
+  openModal('modal-member-stats');
+}
+
+function grantGroupExp(exp, fans) {
+  state.exp += exp; state.fans += fans;
+  let lvUp = false;
+  while (state.exp >= expNeed(state.lv)) { state.exp -= expNeed(state.lv); state.lv++; state.hp = 100; lvUp = true; }
+  if (lvUp) { SFX.fanfare(); fireConfetti(); showToast(`🎉 グループレベルアップ！ Lv.${state.lv}`); }
+  if (!state.endingShown && state.stageRank >= 4 && state.fans >= 50000) {
+    state.endingShown = true; SFX.fanfare(); fireConfetti();
+    setText('ending-msg', `おめでとうございます！「${state.groupName}」がアリーナツアーを大成功させ、ファン50,000人を突破しました！（活動${(state.dayOffset-state.groupFormedOffset)+1}日目）`);
+    openModal('modal-ending');
+  }
+}
+function grantMemberExp(id, exp, fans, hpCost, statKey) {
+  const md = ensureMemberData(id);
+  md.exp += exp; md.fans += fans; md.todayFans += fans;
+  md.hp = Math.max(5, Math.min(100, md.hp - hpCost));
+  if (statKey === 'dance') md.dance = Math.min(999, md.dance + Math.max(2, Math.round(exp / 10)));
+  else if (statKey === 'vocal') md.vocal = Math.min(999, md.vocal + Math.max(2, Math.round(exp / 10)));
+  else if (statKey === 'talk') md.talk = Math.min(999, md.talk + Math.max(2, Math.round(exp / 10)));
+  else { md.dance += 1; md.vocal += 1; md.talk += 1; }
+  state.hp = Math.max(5, Math.min(100, state.hp - Math.round(hpCost * 0.4)));
+  while (md.exp >= mExpNeed(md.lv)) {
+    md.exp -= mExpNeed(md.lv); md.lv++; md.hp = 100;
+    md.dance += 3; md.vocal += 3; md.talk += 3;
+    showToast(`🌟 ${MEMBER_MAP[id]?.name} Lv.${md.lv} に成長！`);
+  }
+}
+function archiveTodaySoloToYesterday() {
+  state.yesterdaySolo = [...(state.todaySoloLogs || [])];
+  if (state.yesterdaySolo.length) state.soloHistory = [...state.yesterdaySolo, ...(state.soloHistory || [])].slice(0, 150);
+  state.todaySoloDone = {}; state.todaySoloLogs = [];
+  (state.memberIds || []).forEach(id => { ensureMemberData(id).todayFans = 0; });
+}
+
+function createRandomMemberDiary(dateStr) {
+  const pickId = state.memberIds[Math.floor(Math.random() * state.memberIds.length)];
+  const m = MEMBER_MAP[pickId] || { name:'メンバー' };
+  const isLeader = state.leaderId === pickId, isCenter = state.centerId === pickId;
+  const roleTag = isLeader ? '👑リーダー' : isCenter ? '⭐センター' : '';
+  const parts = [];
+  if (state.stampedDays[state.dayOffset]) parts.push('手帳に日付スタンプを押印');
+  if ((state.todayGroupLogs || []).length) parts.push(`グループ活動「${state.todayGroupLogs.join('・')}」`);
+  if ((state.todaySoloLogs || []).length) parts.push(`ソロ「${state.todaySoloLogs.map(l=>`${l.memberName}:${l.actName}`).join('／')}」`);
+  if (state.todayChatCount > 0) parts.push(`グルチャで${state.todayChatCount}回ファンと交流`);
+  const actSummary = parts.length ? parts.join('、') : '自主練とミーティング';
+
+  let text = '';
+  if (isLeader) text = `👑リーダーとして振り返る${dateStr}！今日は${actSummary}。みんなよく頑張ったね。明日も「${state.groupName}」を引っ張っていくぞ！`;
+  else if (isCenter) text = `⭐センターの${m.name}です！${dateStr}は${actSummary}。みんなの視線と声援が最高に輝いてたよ✨`;
+  else text = MEMBER_DIARY_TEMPLATES[Math.floor(Math.random() * MEMBER_DIARY_TEMPLATES.length)].replace(/\{group\}/g, state.groupName).replace(/\{date\}/g, dateStr).replace(/\{act\}/g, actSummary);
+
+  const entry = { id:'md_'+Date.now()+Math.random(), date:dateStr, type:'member', authorId:pickId, authorName:m.name, roleTag, tag:'#自動活動日記', text:`【${m.name}${roleTag?`(${roleTag})`:''}】${text}` };
+  state.diary.unshift(entry);
+  state.todayGroupLogs = []; state.todayChatCount = 0;
+  return entry;
+}
+
+function showMemberDiaryNotice(entry) {
+  setText('md-modal-title', `📔 ${entry.authorName}が今日の日記を書いたよ！`);
+  setHTML('md-modal-role', entry.authorId ? getRoleBadgesHtml(entry.authorId) : '');
+  setText('md-modal-date', `📅 ${entry.date} ｜ 自動活動日記`);
+  setText('md-modal-body', entry.text);
+  openModal('modal-member-diary');
+}
+
+function nextDay(force=false) {
+  if (!force) {
+    const rep = getIncompleteReport();
+    if (rep.totalCount > 0) { openIncompleteWarning('本日の未完了の活動が残っています。このまま次の日へ進みますか？', 'このまま次の日へ', () => nextDay(true)); return; }
+  }
+  SFX.click();
+  const prevDate = `${todayStamp()}（活動${(state.dayOffset-state.groupFormedOffset)+1}日目）`;
+  const mdEntry = createRandomMemberDiary(prevDate);
+  archiveTodaySoloToYesterday();
+  state.dayOffset++; state.day++;
+  if (state.day > 7) { state.week++; state.day = 1; generateWeeklyEvents(); addDiary(`📅 第${state.week}週スタート！案件更新`, 'auto', '#成長記録'); }
+  state.hp = Math.min(100, state.hp + 20);
+  pushRandomFanOpener(); save(); renderAll(); showMemberDiaryNotice(mdEntry);
+}
+
+function nextWeek(force=false) {
+  if (!force) {
+    const rep = getIncompleteReport();
+    if (rep.totalCount > 0) { openIncompleteWarning('今週の未完了の活動が残っています。このまま次の週へ進みますか？', 'このまま次の週へ', () => nextWeek(true)); return; }
+  }
+  SFX.click();
+  const prevDate = `${todayStamp()}（活動${(state.dayOffset-state.groupFormedOffset)+1}日目）`;
+  const mdEntry = createRandomMemberDiary(prevDate);
+  archiveTodaySoloToYesterday();
+  state.dayOffset += (8 - state.day); state.week++; state.day = 1; state.hp = Math.min(100, state.hp + 35);
+  generateWeeklyEvents(); pushRandomFanOpener();
+  addDiary(`📅 第${state.week}週スタート！新しいグループ案件が到着！`, 'auto', '#成長記録');
+  save(); renderAll(); showMemberDiaryNotice(mdEntry);
+}
+
+// =========================================================================
+// 10. +KIRARI GROUP CHAT
+// =========================================================================
+function cycleChatMember() { SFX.click(); const i = state.memberIds.indexOf(chatMemberId); chatMemberId = state.memberIds[(i+1)%state.memberIds.length]; refreshChatChoices(true); renderChat(); }
+function selectChatMember(id) { SFX.click(); chatMemberId = id; refreshChatChoices(true); renderChat(); }
+function refreshChatChoices(silent=false) { chatChoices = shuffleArray(MEMBER_REPLY_CANDIDATES).slice(0, 2); if (!silent) { SFX.click(); renderChat(); } }
+function pushRandomFanOpener() {
+  const mId = chatMemberId || state.memberIds[0];
+  const m = MEMBER_MAP[mId] || { name:'メンバー', g:'' };
+  const gName = (GROUP_MAP[m.g] && GROUP_MAP[m.g].name) || state.groupName;
+  const fans = getMemberFans(mId);
+  const fu = fans[Math.floor(Math.random()*fans.length)];
+  const log = ensureMemberChatLog(mId);
+  const msg = FAN_OPENERS[Math.floor(Math.random()*FAN_OPENERS.length)].replace(/\{m\}/g, m.name) + (Math.random()<0.35 ? `（${gName}最高！）` : '');
+  log.push({ id:'fo_'+Date.now()+Math.random(), isMe:false, name:fu.name, color:fu.color, text:msg });
+  if (log.length > 80) log.shift();
+}
+function renderChat() {
+  const mId = chatMemberId || state.memberIds[0];
+  const m = MEMBER_MAP[mId] || { name:'メンバー' };
+  const md = ensureMemberData(mId);
+  const fans = getMemberFans(mId);
+  const log = ensureMemberChatLog(mId);
+  setText('chat-member-btn', `★ ${getRoleBadgesText(mId)}${m.name} 本人`);
+  setText('chat-send-btn', `${m.name}で送信`);
+  setText('chat-kirari-pt', `✨ ${m.name} キラリpt：${md.kirariPt} pt（全体 ${state.kirariPt} pt）`);
+  setHTML('chat-member-bar', state.memberIds.map(id => `<button class="chat-mem-chip ${id===mId?'active':''}" onclick="selectChatMember('${id}')">${getRoleBadgesText(id)}${MEMBER_MAP[id].name}</button>`).join(''));
+  setHTML('chat-fan-pills', fans.map(f => `<span class="fan-pill" style="background:${f.color}">${f.badge}</span>`).join(''));
+  const body = $('chat-body');
+  if (body) {
+    body.innerHTML = log.map(msg => `<div class="msg-row ${msg.isMe?'me':'fan'}">
+      <div class="msg-ava" style="background:${msg.isMe?'#2563eb':msg.color}">${msg.isMe?'★':escHtml(msg.name.slice(0,1))}</div>
+      <div class="msg-col"><span class="msg-name">${msg.isMe?'★ '+escHtml(msg.name):escHtml(msg.name)}</span><div class="msg-bubble">${escHtml(msg.text)}</div></div>
+    </div>`).join('');
+    body.scrollTop = body.scrollHeight;
+  }
+  setHTML('chat-choices', chatChoices.map((c, i) => `<button class="chat-choice-card" onclick="sendChatReply(chatChoices[${i}])">${escHtml(c)}</button>`).join(''));
+}
+function sendChatInput() { const inp = $('chat-input'), txt = (inp.value||'').trim(); if (!txt) return; inp.value = ''; sendChatReply(txt); }
+function sendChatReply(text) {
+  const mId = chatMemberId || state.memberIds[0];
+  const m = MEMBER_MAP[mId] || { name:'メンバー', g:'' };
+  const md = ensureMemberData(mId);
+  const log = ensureMemberChatLog(mId);
+  log.push({ id:'cm_'+Date.now(), isMe:true, name:m.name, text });
+  state.kirariPt += 5; state.fans += 4;
+  md.kirariPt += 5; md.fans += 4; md.todayFans += 4; md.talk = Math.min(999, md.talk + 1);
+  state.todayChatCount = (state.todayChatCount||0) + 1;
+  SFX.ok(); refreshChatChoices(true); save(); renderChat(); renderHud();
+  setTimeout(() => {
+    const fans = getMemberFans(mId);
+    const fu = fans[Math.floor(Math.random()*fans.length)];
+    const r = FAN_REACTIONS[Math.floor(Math.random()*FAN_REACTIONS.length)];
+    log.push({ id:'cr_'+Date.now()+Math.random(), isMe:false, name:fu.name, color:fu.color, text:`${m.name}くん、${r}` });
+    if (log.length > 80) log.shift();
+    save(); renderChat();
+  }, 500);
+}
+
+// =========================================================================
+// 11. DIARY (AUTO-ONLY, READ-ONLY)
+// =========================================================================
+function addDiary(text, type='auto', tag='#思い出') {
+  state.diary.unshift({ id:'d_'+Date.now()+Math.random(), date:`${todayStamp()}（活動${(state.dayOffset-state.groupFormedOffset)+1}日目）`, type, tag, text });
+  if (state.diary.length > 200) state.diary.pop();
+}
+function renderDiary() {
+  const sel = $('diary-filter'), dates = [...new Set(state.diary.map(d => d.date))], cur = sel.value || 'all';
+  sel.innerHTML = `<option value="all">すべての日付</option>` + dates.map(d => `<option value="${escHtml(d)}" ${cur===d?'selected':''}>${escHtml(d)}</option>`).join('');
+  const list = cur === 'all' ? state.diary : state.diary.filter(d => d.date === cur);
+  setHTML('diary-list', list.map(d => `<div class="log-item">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;flex-wrap:wrap;">
+      <span style="font-size:10.5px;color:var(--cyan);font-weight:800;">📅 ${escHtml(d.date)}</span>
+      <div style="display:flex;gap:4px;align-items:center;">${d.authorId?getRoleBadgesHtml(d.authorId):''}${d.type==='member'?'<span class="badge b-violet">🤖 自動日記</span>':''}<span class="badge b-pink">${escHtml(d.tag)}</span></div>
+    </div>
+    <div>${escHtml(d.text)}</div>
+  </div>`).join('') || '<div class="log-item">日記はまだありません。</div>');
+}
+
+// =========================================================================
+// 12. GROUP JOB DISPATCH & COMMON PENALTY
+// =========================================================================
+function triggerPenalty(pts, label) {
+  lastPenaltyPt += Math.abs(pts); SFX.ng();
+  document.body.classList.remove('penalty-flash'); void document.body.offsetWidth; document.body.classList.add('penalty-flash');
+  const pill = document.createElement('div'); pill.className = 'penalty-pill';
+  pill.textContent = label ? `${label} -${Math.abs(pts)}pt` : `ミス！ -${Math.abs(pts)}pt`;
+  document.body.appendChild(pill); setTimeout(() => pill.remove(), 820);
+}
+
+function launchGroupJob(uid) {
+  const ev = state.groupEvents.find(e => e.uid === uid); if (!ev || ev.done) return;
+  SFX.click(); lastPenaltyPt = 0;
+  const done = (sc) => {
+    ev.done = true;
+    const isTalk = ev.kind === 'choice', isLive = ev.kind === 'live' || ev.kind === 'tiktok';
+    const leaderBonus = (state.leaderId && isTalk) ? 45 : 0;
+    const centerBonus = (state.centerId && isLive) ? Math.round(ev.fans * 0.25) : 0;
+    const hpSave = state.leaderId ? Math.max(1, Math.round(ev.hpCost * 0.2)) : 0;
+    const bonusExp = Math.max(0, Math.round(sc / 6)), bonusFans = Math.max(0, Math.round(sc / 2)) + leaderBonus + centerBonus;
+    grantGroupExp(ev.exp + bonusExp, ev.fans + bonusFans);
+    state.hp = Math.max(5, state.hp - Math.max(2, ev.hpCost - hpSave));
+    state.todayGroupLogs = state.todayGroupLogs || []; state.todayGroupLogs.push(ev.name);
+    addDiary(`${ev.ico} ${ev.name} クリア！（${sc>=0?'+':''}${sc}pt${lastPenaltyPt>0?` / 減点-${lastPenaltyPt}pt`:''}）`, 'auto', '#成長記録');
+    setText('gr-title', `${ev.ico} ${ev.name} クリア！`);
+    setHTML('gr-chips', `<span class="badge b-cyan">EXP +${ev.exp+bonusExp}</span><span class="badge b-gold">ファン +${ev.fans+bonusFans}</span><span class="badge b-pink">${sc}pt</span>${hpSave?`<span class="badge b-green">👑リーダー体力-${hpSave}</span>`:''}${centerBonus?`<span class="badge b-pink">⭐センターファン+${centerBonus}</span>`:''}${lastPenaltyPt>0?`<span class="badge b-red">ミス減点 -${lastPenaltyPt}pt</span>`:''}`);
+    setHTML('gr-comments', state.memberIds.slice(0,4).map(id => `<div class="log-item"><b>${MEMBER_MAP[id].name}</b>${getRoleBadgesText(id)}「最高だったね！次もみんなで輝こう！」</div>`).join(''));
+    lastPenaltyPt = 0; SFX.fanfare(); fireConfetti(); save(); renderAll(); openModal('modal-group-result');
+  };
+  if (ev.kind === 'dance') startRandomDanceGame(`${ev.ico} ${ev.name}`, done, true);
+  else if (ev.kind === 'live') openSongPicker(`${ev.ico} ${ev.name}`, done);
+  else if (ev.kind === 'choice') startChoiceGame(`${ev.ico} ${ev.name}`, 3 + Math.floor(Math.random()*2), done);
+  else if (ev.kind === 'tiktok') startTikTokGame(`${ev.ico} ${ev.name}`, done, state.centerId || state.memberIds[0]);
+  else if (ev.kind === 'reflex') startReflexGame(`${ev.ico} ${ev.name}`, 4, done);
+  else if (ev.kind === 'formation') startFormationGame(`${ev.ico} ${ev.name}`, done);
+}
+
+// =========================================================================
+// 13. ALL MINIGAMES
+// =========================================================================
+function startRandomDanceGame(title, onFinish, isGroup=false) {
+  const isMirror = Math.random() < 0.5, label = isMirror ? 'ミラーダンス' : '4方向ステップ記憶';
+  const modeTag = isGroup ? '🔥グループ上級' : '🎲ソロ';
+  showToast(`${isGroup?'🔥 グループ上級モード！':'🎲 今日のダンスは'}『${label}』！`);
+  if (isMirror) startMirrorGame(`${title}（${modeTag}・${label}）`, onFinish, isGroup);
+  else startStepGame(`${title}（${modeTag}・${label}）`, onFinish, isGroup);
+}
+
+function openSongPicker(title, onFinish) {
+  pendingTaikoCtx = { title, onFinish };
+  setHTML('song-list', SONGS.map(s => `<button class="tt-choice-btn" style="display:flex;justify-content:space-between;align-items:center;" onclick="pickSong('${s.id}')"><span>🎵 ${s.title}</span><span class="badge b-pink">${s.bpm}</span></button>`).join(''));
+  openModal('modal-song');
+}
+function pickSong(id) {
+  const s = SONGS.find(x => x.id === id) || SONGS[0];
+  const ctx = pendingTaikoCtx; pendingTaikoCtx = null; closeModal('modal-song');
+  if (ctx) startTaikoGame(`${ctx.title} - ${s.title}`, s, ctx.onFinish);
+}
+
+let stp = null;
+const ARROWS = { U:'⬆️', D:'⬇️', L:'⬅️', R:'➡️' };
+function startStepGame(title, onFinish, isGroup=false) {
+  stp = { round:0, total:isGroup?4:3, score:0, seq:[], input:[], locked:true, isGroup, onFinish };
+  setText('dn-title', title); setText('dn-score','0 pt'); openModal('modal-step'); nextStepRound();
+}
+function nextStepRound() {
+  stp.round++; stp.input = []; stp.locked = true;
+  const len = (stp.isGroup ? 4 : 3) + stp.round;
+  stp.seq = Array.from({length:len}, () => ['U','D','L','R'][Math.floor(Math.random()*4)]);
+  setText('dn-round', `${stp.round} / ${stp.total}`);
+  setText('dn-judge', stp.isGroup ? '🔥 上級：高速表示！順番を覚えろ！' : '矢印の順番を覚えてね！');
+  setHTML('dn-seq', stp.seq.map(d => `<div class="step-cell">${ARROWS[d]}</div>`).join(''));
+  const showMs = stp.isGroup ? (650 + len * 180) : (1000 + len * 240);
+  setTimeout(() => { if (!stp) return; setHTML('dn-seq', stp.seq.map(() => `<div class="step-cell">？</div>`).join('')); setText('dn-judge', '覚えた順番にタップ！'); stp.locked = false; }, showMs);
+}
+function hitStep(d) {
+  if (!stp || stp.locked) return;
+  const idx = stp.input.length, cells = document.querySelectorAll('#dn-seq .step-cell'); stp.input.push(d);
+  if (d === stp.seq[idx]) {
+    if (cells[idx]) { cells[idx].textContent = ARROWS[d]; cells[idx].classList.add('ok'); } SFX.ok();
+    if (stp.input.length === stp.seq.length) {
+      stp.locked = true; const pts = stp.isGroup ? 160 : 120; stp.score += pts; setText('dn-score', `${stp.score} pt`); setText('dn-judge', `✨ パーフェクト！ +${pts}pt`);
+      setTimeout(() => { if (!stp) return; if (stp.round < stp.total) nextStepRound(); else { const cb=stp.onFinish, sc=stp.score; stp=null; closeModal('modal-step'); cb(sc); } }, 500);
+    }
+  } else {
+    stp.locked = true; const pen = stp.isGroup ? 50 : 35; stp.score -= pen; setText('dn-score', `${stp.score} pt`);
+    if (cells[idx]) { cells[idx].textContent = ARROWS[d]; cells[idx].classList.add('ng'); }
+    triggerPenalty(pen, stp.isGroup ? 'シンクロ乱れ！' : 'ステップミス！'); setText('dn-judge', `ミス！ -${pen}pt`);
+    setTimeout(() => { if (!stp) return; if (stp.round < stp.total) nextStepRound(); else { const cb=stp.onFinish, sc=stp.score; stp=null; closeModal('modal-step'); cb(sc); } }, 550);
+  }
+}
+function abortStepGame() { stp = null; closeModal('modal-step'); }
+
+const MIRROR_POSES = [{id:'left',ico:'👈',txt:'左ステップ',flip:'right'},{id:'right',ico:'👉',txt:'右ステップ',flip:'left'},{id:'peace',ico:'✌️',txt:'ピース',flip:'peace'},{id:'jump',ico:'🙌',txt:'ジャンプ',flip:'jump'}];
+let mr = null, mrTimer = null;
+function startMirrorGame(title, onFinish, isGroup=false) {
+  mr = { idx:0, total:isGroup?9:6, score:0, combo:0, maxTime:isGroup?2.1:3.0, timeLeft:isGroup?2.1:3.0, cur:null, isFlip:false, locked:false, isGroup, onFinish };
+  setText('mr-title', title); setText('mr-score','0 pt'); setText('mr-combo','0 COMBO'); openModal('modal-mirror'); nextMirrorRound();
+}
+function nextMirrorRound() {
+  if (!mr) return; mr.locked = false; mr.timeLeft = mr.maxTime;
+  mr.cur = MIRROR_POSES[Math.floor(Math.random()*MIRROR_POSES.length)];
+  mr.isFlip = Math.random() < (mr.isGroup ? 0.65 : 0.45);
+  setText('mr-progress', `${mr.idx+1} / ${mr.total}`);
+  const b = $('mr-mode-badge'); b.className = `mirror-badge ${mr.isFlip?'flip':'same'}`; b.textContent = mr.isFlip ? '🔄 ミラー指示！左右反転して押せ！' : '🟦 同じポーズをタップ！';
+  setText('mr-pose-ico', mr.cur.ico); setText('mr-pose-txt', mr.cur.txt); setText('mr-judge', mr.isFlip ? '左⇄右を逆にしてね！' : 'そのまま同じポーズ！');
+  const btnList = mr.isGroup ? shuffleArray(MIRROR_POSES) : MIRROR_POSES;
+  setHTML('mr-choices', btnList.map(p => `<button class="mirror-btn" onclick="hitMirror('${p.id}')"><span style="font-size:26px;">${p.ico}</span><span>${p.txt}</span></button>`).join(''));
+  clearInterval(mrTimer);
+  mrTimer = setInterval(() => {
+    if (!mr || mr.locked) return; mr.timeLeft = Math.max(0, mr.timeLeft - 0.08);
+    const bar = $('mr-tbar'); bar.style.width = `${(mr.timeLeft/mr.maxTime)*100}%`; bar.classList.toggle('warn', mr.timeLeft <= 0.8);
+    if (mr.timeLeft <= 0) {
+      const pen = mr.isGroup ? 55 : 40;
+      mr.locked = true; clearInterval(mrTimer); mr.combo = 0; mr.score -= pen; triggerPenalty(pen, '⏰ 時間切れ！');
+      setText('mr-score', `${mr.score} pt`); setText('mr-combo', '0 COMBO');
+      setTimeout(() => { mr.idx++; if (mr.idx < mr.total) nextMirrorRound(); else { const cb=mr.onFinish, sc=mr.score; mr=null; closeModal('modal-mirror'); cb(sc); } }, 450);
+    }
+  }, 80);
+}
+function hitMirror(id) {
+  if (!mr || mr.locked) return; mr.locked = true; clearInterval(mrTimer);
+  if (id === (mr.isFlip ? mr.cur.flip : mr.cur.id)) {
+    mr.combo++; const pts = (mr.isGroup ? 90 : 70) + mr.combo * (mr.isGroup ? 10 : 8);
+    mr.score += pts; SFX.star(mr.combo); setText('mr-judge', `✨ ナイス！ +${pts}pt`);
+  } else {
+    const pen = mr.isGroup ? 55 : 40;
+    mr.combo = 0; mr.score -= pen; triggerPenalty(pen, 'ポーズ違い！'); setText('mr-judge', `💦 不正解！ -${pen}pt`);
+  }
+  setText('mr-score', `${mr.score} pt`); setText('mr-combo', `${mr.combo} COMBO`);
+  setTimeout(() => { mr.idx++; if (mr.idx < mr.total) nextMirrorRound(); else { const cb=mr.onFinish, sc=mr.score; mr=null; closeModal('modal-mirror'); cb(sc); } }, 380);
+}
+function abortMirrorGame() { clearInterval(mrTimer); mr = null; closeModal('modal-mirror'); }
+
+let tk = null, tkRaf = null;
+function startTaikoGame(title, song, onFinish) {
+  const notes = []; for (let i = 0; i < song.count; i++) notes.push({ time: 1100 + i * song.gap, kind: Math.random()<0.55?'don':'ka', hit:false });
+  tk = { notes, start: performance.now(), score: 0, combo: 0, judge:'', judgeT:0, endTime: 1100 + song.count * song.gap + 700, done:false, onFinish };
+  setText('tk-title', title); setText('tk-combo','0 COMBO'); setText('tk-score','0 pt'); openModal('modal-taiko');
+  const loop = () => {
+    if (!tk || tk.done) return;
+    const now = performance.now() - tk.start, c = $('tk-canvas'), ctx = c.getContext('2d');
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(0, 42, c.width, 66);
+    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(82, 75, 24, 0, Math.PI*2); ctx.stroke();
+    tk.notes.forEach(n => {
+      if (n.hit) return; const x = 82 + (n.time - now) * 0.28; if (x < -30 || x > c.width + 30) return;
+      ctx.fillStyle = n.kind==='don' ? '#f43f5e' : '#0ea5e9'; ctx.beginPath(); ctx.arc(x, 75, 20, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      if (now - n.time > 260) { n.hit = true; tk.combo = 0; tk.score -= 25; tk.judge = 'MISS -25'; tk.judgeT = now + 400; triggerPenalty(25,'MISS!'); }
+    });
+    if (tk.judgeT > now) { ctx.fillStyle='#facc15'; ctx.font='900 20px sans-serif'; ctx.fillText(tk.judge, 175, 32); }
+    setText('tk-combo', `${tk.combo} COMBO`); setText('tk-score', `${tk.score} pt`);
+    if (now > tk.endTime) { tk.done = true; const cb=tk.onFinish, sc=tk.score; tk=null; closeModal('modal-taiko'); cb(sc); return; }
+    tkRaf = requestAnimationFrame(loop);
+  };
+  tkRaf = requestAnimationFrame(loop);
+}
+function hitTaiko(kind) {
+  if (!tk || tk.done) return;
+  const now = performance.now() - tk.start, btn = $(kind==='don'?'lane-btn-0':'lane-btn-1');
+  if (btn) { btn.classList.add('hit'); setTimeout(()=>btn.classList.remove('hit'), 80); }
+  let best = null, bestDt = 9999; tk.notes.forEach(n => { if (!n.hit && n.kind===kind) { const dt = Math.abs(n.time - now); if (dt < bestDt) { bestDt = dt; best = n; } } });
+  if (best && bestDt <= 230) { best.hit = true; tk.combo++; tk.score += bestDt<=110?120:70; tk.judge = bestDt<=110?'GREAT!':'GOOD'; tk.judgeT = now+400; SFX.star(tk.combo); }
+  else { tk.combo = 0; tk.score -= 25; tk.judge = 'MISS -25'; tk.judgeT = now+400; triggerPenalty(25,'MISS!'); }
+}
+function abortTaiko() { cancelAnimationFrame(tkRaf); tk = null; closeModal('modal-taiko'); }
+window.addEventListener('keydown', e => { if (!tk || tk.done) return; if (e.key==='f'||e.key==='F') hitTaiko('don'); if (e.key==='j'||e.key==='J') hitTaiko('ka'); });
+
+let cg = null, cgTimer = null;
+function startChoiceGame(title, count, onFinish) { cg = { pool:shuffleArray(CHOICE_QUESTIONS).slice(0,count), idx:0, score:0, maxTime:10, timeLeft:10, locked:false, onFinish }; setText('cg-title', title); setText('cg-score','0 pt'); openModal('modal-choice'); renderChoiceQ(); }
+function renderChoiceQ() {
+  if (!cg) return; cg.locked = false; cg.timeLeft = cg.maxTime; const q = cg.pool[cg.idx];
+  setText('cg-progress', `${cg.idx+1} / ${cg.pool.length}`); setText('cg-question', q.q); $('cg-feedback').classList.add('hidden');
+  const opts = shuffleArray([{txt:q.best,pts:120,fb:'✨ 神回答！'},{txt:q.safe,pts:70,fb:'👍 いい受け答え！'},{txt:q.bad,pts:-35,fb:'💦 減点…'}]);
+  setHTML('cg-choices', opts.map(o => `<button class="tt-choice-btn" onclick="pickChoice(${o.pts},'${o.fb}')">${escHtml(o.txt)}</button>`).join(''));
+  clearInterval(cgTimer);
+  cgTimer = setInterval(() => {
+    if (!cg || cg.locked) return; cg.timeLeft = Math.max(0, cg.timeLeft - 0.1); setText('cg-timer-num', `${cg.timeLeft.toFixed(1)}s`);
+    const b = $('cg-tbar'); b.style.width = `${(cg.timeLeft/cg.maxTime)*100}%`; b.classList.toggle('warn', cg.timeLeft <= 3);
+    if (cg.timeLeft <= 0) pickChoice(-35, '⏰ 時間切れ！');
+  }, 100);
+}
+function pickChoice(pts, fb) {
+  if (!cg || cg.locked) return; cg.locked = true; clearInterval(cgTimer); cg.score += pts; setText('cg-score', `${cg.score} pt`);
+  if (pts >= 100) SFX.ok(); else if (pts >= 60) SFX.click(); else triggerPenalty(Math.abs(pts), fb);
+  const f = $('cg-feedback'); f.textContent = `${fb} (${pts>=0?'+':''}${pts}pt)`; f.classList.remove('hidden');
+  setTimeout(() => { cg.idx++; if (cg.idx < cg.pool.length) renderChoiceQ(); else { const cb=cg.onFinish, sc=cg.score; cg=null; closeModal('modal-choice'); cb(sc); } }, 550);
+}
+function abortChoiceGame() { clearInterval(cgTimer); cg = null; closeModal('modal-choice'); }
+
+let rx = null, rxRaf = null;
+function startRelaxGame(onFinish) {
+  rx = { round:1, total:5, score:0, pos:0.5, dir:1, speed:0.65, lastT:performance.now(), locked:false, onFinish };
+  setText('rx-round', '1 / 5'); setText('rx-score', '0 pt');
+  setText('rx-judge', '中央のミントゾーンでタップ！');
+  openModal('modal-relax');
+  const loop = (t) => {
+    if (!rx) return;
+    const dt = Math.min(0.05, (t - rx.lastT) / 1000); rx.lastT = t;
+    if (!rx.locked) {
+      rx.pos += rx.dir * rx.speed * dt;
+      if (rx.pos >= 1) { rx.pos = 1; rx.dir = -1; }
+      if (rx.pos <= 0) { rx.pos = 0; rx.dir = 1; }
+      const cur = $('rx-cursor'); if (cur) cur.style.left = `${rx.pos * 100}%`;
+      const cir = $('rx-circle');
+      if (cir) {
+        cir.style.transform = `scale(${0.86 + rx.pos * 0.42})`;
+        cir.textContent = rx.dir > 0 ? '吸って…' : '吐いて…';
+      }
+    }
+    rxRaf = requestAnimationFrame(loop);
+  };
+  rxRaf = requestAnimationFrame(loop);
+}
+function tapRelax() {
+  if (!rx || rx.locked) return;
+  rx.locked = true;
+  const dist = Math.abs(rx.pos - 0.5);
+  const cir = $('rx-circle');
+  if (dist <= 0.11) {
+    rx.score += 45; SFX.fanfare();
+    setText('rx-judge', '✨ PERFECT! +45pt（深い呼吸！）');
+  } else if (dist <= 0.25) {
+    rx.score += 25; SFX.ok();
+    setText('rx-judge', '👍 GOOD! +25pt');
+  } else {
+    SFX.click();
+    setText('rx-judge', '🫧 もう少し中央で！（+0pt）');
+    if (cir) { cir.classList.remove('shake-soft'); void cir.offsetWidth; cir.classList.add('shake-soft'); }
+  }
+  setText('rx-score', `${rx.score} pt`);
+  setTimeout(() => {
+    if (!rx) return;
+    if (rx.round < rx.total) {
+      rx.round++; rx.speed += 0.16; rx.locked = false; rx.lastT = performance.now();
+      setText('rx-round', `${rx.round} / ${rx.total}`);
+    } else {
+      cancelAnimationFrame(rxRaf); rxRaf = null;
+      const sc = rx.score, hpRecover = Math.min(65, 30 + Math.round(sc / 6));
+      const cb = rx.onFinish; rx = null;
+      closeModal('modal-relax');
+      cb(sc, -hpRecover);
+    }
+  }, 380);
+}
+function abortRelax() { cancelAnimationFrame(rxRaf); rxRaf = null; rx = null; closeModal('modal-relax'); }
+
+let tt = null, ttTimer = null, ttSsTimer = null;
+const TT_POSES = [
+  { ico:'✌️', txt:'ダブルピース！' }, { ico:'🫶', txt:'指ハート！' },
+  { ico:'😉', txt:'キメ顔ウインク！' }, { ico:'🙌', txt:'おてふりポーズ！' },
+];
+function spawnTikTokHeart() {
+  const layer = $('tt-hearts-layer'); if (!layer) return;
+  const h = document.createElement('span');
+  h.className = 'tt-float-heart';
+  h.textContent = ['❤️','💖','💗','✨','🩵'][Math.floor(Math.random()*5)];
+  h.style.right = `${8 + Math.random()*36}px`;
+  h.style.setProperty('--dx', `${-22 + Math.random()*28}px`);
+  layer.appendChild(h);
+  setTimeout(() => h.remove(), 1850);
+}
+function pushTikTokFeed(user, text) {
+  const feed = $('tt-scroll-feed'); if (!feed) return;
+  const el = document.createElement('div');
+  el.className = 'tt-feed-line';
+  el.innerHTML = `<b>${escHtml(user)}</b>${escHtml(text)}`;
+  feed.appendChild(el);
+  while (feed.children.length > 4) feed.removeChild(feed.firstChild);
+}
+function tapTikTokLike() {
+  if (!tt) return;
+  tt.likes += 15; tt.score += 5;
+  setText('tt-likes', `❤️ ${tt.likes}`); setText('tt-score', `${tt.score} pt`);
+  spawnTikTokHeart(); spawnTikTokHeart();
+  SFX.click();
+}
+function startTikTokGame(title, onFinish, memberId) {
+  const mId = memberId || (state && (state.centerId || state.memberIds[0]));
+  const m = MEMBER_MAP[mId] || { name:'EBiDAN' };
+  const fans = getMemberFans(mId);
+  tt = {
+    list: shuffleArray(TT_EVENTS).slice(0, 4), idx: 0, score: 0, viewers: 120, likes: 350,
+    timeLeft: 8, maxTime: 8, locked: false, ssDone: false, ssActive: false,
+    memberId: mId, memberName: m.name, fans, onFinish
+  };
+  setText('tt-host-name', m.name);
+  setText('tt-host-ava', m.name.slice(0,1));
+  setText('tt-pose-avatar', '😊');
+  setText('tt-pose-caption', `${m.name} LIVE 配信中！`);
+  setHTML('tt-scroll-feed', '');
+  $('tt-ss-overlay').classList.add('hidden');
+  openModal('modal-tiktok');
+  pushTikTokFeed(fans[0].name, `${m.name}くん来たー！待ってたよ〜！`);
+  pushTikTokFeed(fans[1].name, '今日もビジュ神すぎ！！');
+  renderTikTokQ();
+}
+function renderTikTokQ() {
+  if (!tt) return;
+  tt.locked = false; tt.timeLeft = tt.maxTime;
+  const ev = tt.list[tt.idx];
+  const fu = tt.fans[tt.idx % tt.fans.length];
+  setText('tt-viewers', `👀 ${tt.viewers}`);
+  setText('tt-likes', `❤️ ${tt.likes}`);
+  setText('tt-score', `${tt.score} pt`);
+  setText('tt-live-label', `📱 LIVE (${tt.idx+1}/${tt.list.length})`);
+  setText('tt-comment', `${fu.name}：${ev.c}`);
+  const opts = shuffleArray([{t:ev.best,p:110},{t:ev.safe,p:65},{t:ev.bad,p:-30}]);
+  setHTML('tt-choices', opts.map(o => `<button class="tt-choice-btn" style="padding:8px 10px;font-size:12px;margin-bottom:5px;" onclick="pickTikTok(${o.p})">${escHtml(o.t)}</button>`).join(''));
+  clearInterval(ttTimer);
+  ttTimer = setInterval(() => {
+    if (!tt || tt.locked || tt.ssActive) return;
+    tt.timeLeft = Math.max(0, tt.timeLeft - 0.1);
+    $('tt-tbar').style.width = `${(tt.timeLeft/tt.maxTime)*100}%`;
+    if (Math.random() < 0.22) spawnTikTokHeart();
+    if (tt.timeLeft <= 0) pickTikTok(-30);
+  }, 100);
+}
+function pickTikTok(pts) {
+  if (!tt || tt.locked) return;
+  tt.locked = true; clearInterval(ttTimer);
+  tt.score += pts;
+  const fu = tt.fans[Math.floor(Math.random()*tt.fans.length)];
+  if (pts > 0) {
+    tt.viewers += pts; tt.likes += pts * 3;
+    spawnTikTokHeart(); spawnTikTokHeart(); spawnTikTokHeart();
+    pushTikTokFeed(fu.name, pts >= 100 ? '神対応すぎて泣く😭💖' : '最高〜！ありがとう！');
+    SFX.ok();
+  } else {
+    pushTikTokFeed(fu.name, 'あれ、固まった？w');
+    triggerPenalty(Math.abs(pts), '配信事故！');
+  }
+  tt.idx++;
+  if (tt.idx === 2 && !tt.ssDone) {
+    setTimeout(() => triggerScreenshotTime(false), 320);
+  } else if (tt.idx < tt.list.length) {
+    setTimeout(renderTikTokQ, 320);
+  } else {
+    const cb = tt.onFinish, sc = tt.score;
+    tt = null; closeModal('modal-tiktok'); cb(sc);
+  }
+}
+function triggerScreenshotTime(manual) {
+  if (!tt || tt.ssActive) return;
+  tt.ssActive = true; tt.ssDone = true;
+  clearInterval(ttTimer); clearInterval(ttSsTimer);
+  const pose = TT_POSES[Math.floor(Math.random()*TT_POSES.length)];
+  setText('tt-pose-avatar', pose.ico);
+  setText('tt-pose-caption', `📸 ${pose.txt}`);
+  const ov = $('tt-ss-overlay'), cntEl = $('tt-ss-count'), btn = $('tt-ss-btn');
+  ov.classList.remove('hidden'); btn.classList.add('hidden');
+  setText('tt-ss-text', `${tt.memberName}「スクショタイム！せーの…」`);
+  let c = 3; cntEl.textContent = c;
+  ttSsTimer = setInterval(() => {
+    c--;
+    if (c > 0) { cntEl.textContent = c; SFX.click(); }
+    else {
+      clearInterval(ttSsTimer);
+      cntEl.textContent = pose.ico;
+      setText('tt-ss-text', `「${pose.txt}」今だ！撮ってね📸`);
+      btn.classList.remove('hidden');
+      SFX.ok();
+    }
+  }, 650);
+}
+function takeTikTokScreenshot() {
+  if (!tt) return;
+  const stage = $('tt-live-stage');
+  const fl = document.createElement('div');
+  fl.className = 'tt-flash';
+  stage.appendChild(fl);
+  setTimeout(() => fl.remove(), 450);
+  SFX.stamp(); fireConfetti();
+  tt.score += 120; tt.likes += 400; tt.viewers += 90;
+  setText('tt-score', `${tt.score} pt`); setText('tt-likes', `❤️ ${tt.likes}`); setText('tt-viewers', `👀 ${tt.viewers}`);
+  const fu = tt.fans[Math.floor(Math.random()*tt.fans.length)];
+  pushTikTokFeed(fu.name, 'スクショ成功！！永久保存する😭📸');
+  $('tt-ss-overlay').classList.add('hidden');
+  tt.ssActive = false;
+  showToast('📸 ベストショット撮影！ +120pt');
+  if (tt.idx < tt.list.length) setTimeout(renderTikTokQ, 450);
+  else { const cb = tt.onFinish, sc = tt.score; tt = null; setTimeout(()=>{ closeModal('modal-tiktok'); cb(sc); }, 450); }
+}
+function abortTikTok() { clearInterval(ttTimer); clearInterval(ttSsTimer); tt = null; closeModal('modal-tiktok'); }
+
+const UCHIWAS = [{key:'heart',lbl:'💖 ハート'},{key:'peace',lbl:'✌️ ピース'},{key:'wave',lbl:'👋 手を振る'},{key:'wink',lbl:'😉 ウインク'}];
+let uc = null, ucTimer = null;
+function startUchiwaGame(title, onFinish) {
+  uc = { score:0, combo:0, time:10, cur:null, onFinish }; setText('uc-title', title); setText('uc-score','0 pt'); setText('uc-combo','0 COMBO');
+  setHTML('uc-btns', UCHIWAS.map(u => `<button class="btn-ghost" style="padding:14px;font-size:15px;" onclick="hitUchiwa('${u.key}')">${u.lbl}</button>`).join(''));
+  openModal('modal-uchiwa'); nextUchiwaReq(); clearInterval(ucTimer);
+  ucTimer = setInterval(() => { if (!uc) return; uc.time = Math.max(0, uc.time - 0.1); setText('uc-time', `${uc.time.toFixed(1)}s`); if (uc.time <= 0) { clearInterval(ucTimer); const cb=uc.onFinish, sc=uc.score; uc=null; closeModal('modal-uchiwa'); cb(sc); } }, 100);
+}
+function nextUchiwaReq() { uc.cur = UCHIWAS[Math.floor(Math.random()*UCHIWAS.length)]; setText('uc-req', uc.cur.lbl); }
+function hitUchiwa(k) {
+  if (!uc) return; if (k === uc.cur.key) { uc.combo++; uc.score += 50 + uc.combo*5; SFX.star(uc.combo); } else { uc.combo = 0; uc.score -= 30; triggerPenalty(30,'うちわミス！'); }
+  setText('uc-score', `${uc.score} pt`); setText('uc-combo', `${uc.combo} COMBO`); nextUchiwaReq();
+}
+function abortUchiwa() { clearInterval(ucTimer); uc = null; closeModal('modal-uchiwa'); }
+
+let pg = null, pgRaf = null;
+function startPhotoGame(title, onFinish, actId) {
+  const isFast = (actId === 'mag_model' || actId === 'photobook');
+  const size = isFast ? 48 : 56;
+  const baseSpd = isFast ? 155 : 120;
+  pg = {
+    left:8, total:8, score:0, combo:0,
+    x:50, y:50, vx:baseSpd, vy:baseSpd * 0.78,
+    size, speedStep:isFast ? 20 : 14, lastT:performance.now(), onFinish
+  };
+  const t = $('pg-target'); if (t) { t.style.width = `${size}px`; t.style.height = `${size}px`; }
+  setText('pg-title', title); setText('pg-left','残り 8 枚'); setText('pg-score','0 pt'); setText('pg-judge','動く丸をタップして撮影！');
+  openModal('modal-photo');
+  const loop = (now) => {
+    if (!pg) return;
+    const arena = $('pg-arena'), target = $('pg-target');
+    if (arena && target) {
+      const dt = Math.min(0.05, (now - pg.lastT) / 1000); pg.lastT = now;
+      const w = arena.clientWidth || 340, h = arena.clientHeight || 220, r = pg.size / 2;
+      let px = (pg.x / 100) * w + pg.vx * dt;
+      let py = (pg.y / 100) * h + pg.vy * dt;
+      if (px < r) { px = r; pg.vx = Math.abs(pg.vx); }
+      if (px > w - r) { px = w - r; pg.vx = -Math.abs(pg.vx); }
+      if (py < r) { py = r; pg.vy = Math.abs(pg.vy); }
+      if (py > h - r) { py = h - r; pg.vy = -Math.abs(pg.vy); }
+      pg.x = (px / w) * 100; pg.y = (py / h) * 100;
+      target.style.left = `${pg.x}%`; target.style.top = `${pg.y}%`;
+    }
+    pgRaf = requestAnimationFrame(loop);
+  };
+  pgRaf = requestAnimationFrame(loop);
+}
+function hitPhotoTarget(e) {
+  e.stopPropagation(); if (!pg) return;
+  const target = $('pg-target'), arena = $('pg-arena');
+  const rect = target.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  const dx = (e.clientX || cx) - cx, dy = (e.clientY || cy) - cy;
+  const isPerfect = Math.hypot(dx, dy) <= rect.width * 0.28;
+  pg.combo++; pg.left--;
+  const pts = (isPerfect ? 120 : 80) + Math.min(40, (pg.combo - 1) * 5);
+  pg.score += pts; SFX.ok();
+  if (arena) { const fl = document.createElement('div'); fl.className = 'photo-flash'; arena.appendChild(fl); setTimeout(() => fl.remove(), 300); }
+  setText('pg-left', `残り ${pg.left} 枚`); setText('pg-score', `${pg.score} pt`);
+  setText('pg-judge', isPerfect ? `📸 PERFECT! +${pts}pt` : `✨ GOOD! +${pts}pt`);
+  pg.vx = (Math.random() < 0.5 ? -1 : 1) * (Math.abs(pg.vx) + pg.speedStep);
+  pg.vy = (Math.random() < 0.5 ? -1 : 1) * (Math.abs(pg.vy) + pg.speedStep * 0.75);
+  if (pg.left <= 0) {
+    cancelAnimationFrame(pgRaf); pgRaf = null;
+    const cb=pg.onFinish, sc=pg.score; pg=null;
+    setTimeout(()=>{ closeModal('modal-photo'); cb(sc); }, 280);
+  }
+}
+function missPhotoAim() { if (!pg) return; pg.combo = 0; pg.score -= 20; setText('pg-score', `${pg.score} pt`); triggerPenalty(20,'枠外ミス！'); setText('pg-judge','枠外タップ！ -20pt'); }
+function abortPhoto() { cancelAnimationFrame(pgRaf); pgRaf = null; pg = null; closeModal('modal-photo'); }
+
+let rfx = null, rfxTimer = null;
+function startReflexGame(title, rounds, onFinish) { rfx = { round:0, total:rounds, score:0, phase:'wait', startT:0, onFinish }; setText('rfx-title', title); setText('rfx-score','0 pt'); openModal('modal-reflex'); nextReflexRound(); }
+function nextReflexRound() {
+  if (!rfx) return; rfx.round++; rfx.phase = 'wait'; setText('rfx-round', `${rfx.round} / ${rfx.total}`);
+  const pad = $('rfx-pad'); pad.className = 'reflex-pad wait'; pad.textContent = '待機中…'; clearTimeout(rfxTimer);
+  rfxTimer = setTimeout(() => {
+    if (!rfx) return;
+    if (Math.random() < 0.25) { rfx.phase = 'dummy'; pad.className = 'reflex-pad dummy'; pad.textContent = '赤は押さないで！'; rfxTimer = setTimeout(() => { if (rfx && rfx.phase==='dummy') { rfx.score += 60; setText('rfx-score', `${rfx.score} pt`); advanceReflex(); } }, 1100); }
+    else { rfx.phase = 'go'; rfx.startT = performance.now(); pad.className = 'reflex-pad go'; pad.textContent = '今だ！タップ！！'; }
+  }, 1000 + Math.random()*1400);
+}
+function hitReflexPad() {
+  if (!rfx) return; clearTimeout(rfxTimer);
+  if (rfx.phase === 'go') { const dt = Math.round(performance.now()-rfx.startT), pts = Math.max(40, 150 - Math.round(dt/10)); rfx.score += pts; SFX.ok(); setText('rfx-judge', `⚡ ${dt}ms！ +${pts}pt`); setText('rfx-score', `${rfx.score} pt`); advanceReflex(); }
+  else { rfx.score -= 60; triggerPenalty(60, rfx.phase==='dummy'?'ダミー誤タップ！':'フライング！'); setText('rfx-score', `${rfx.score} pt`); advanceReflex(); }
+}
+function advanceReflex() { if (!rfx) return; if (rfx.round < rfx.total) setTimeout(nextReflexRound, 450); else { const cb=rfx.onFinish, sc=rfx.score; rfx=null; setTimeout(()=>{ closeModal('modal-reflex'); cb(sc); }, 420); } }
+function abortReflex() { clearTimeout(rfxTimer); rfx = null; closeModal('modal-reflex'); }
+
+let frm = null;
+function startFormationGame(title, onFinish) { frm = { round:0, total:4, score:0, target:0, locked:false, onFinish }; setText('frm-title', title); setText('frm-score','0 pt'); openModal('modal-formation'); nextFormationRound(); }
+function nextFormationRound() {
+  if (!frm) return; frm.round++; frm.locked = false; frm.target = Math.floor(Math.random()*9);
+  setText('frm-round', `${frm.round} / ${frm.total}`); setText('frm-judge', '光った立ち位置をタップ！');
+  setHTML('frm-grid', Array.from({length:9}, (_,i) => `<button class="form-cell ${i===frm.target?'target':''}" onclick="hitFormation(${i})">${i+1}</button>`).join(''));
+}
+function hitFormation(idx) {
+  if (!frm || frm.locked) return; frm.locked = true;
+  const cells = document.querySelectorAll('#frm-grid .form-cell');
+  if (idx === frm.target) { frm.score += 90; if (cells[idx]) cells[idx].classList.add('ok'); SFX.ok(); setText('frm-judge', '✨ ナイス配置！ +90pt'); }
+  else { frm.score -= 35; if (cells[idx]) cells[idx].classList.add('ng'); triggerPenalty(35,'立ち位置ミス！'); setText('frm-judge', '立ち位置ミス！ -35pt'); }
+  setText('frm-score', `${frm.score} pt`);
+  setTimeout(() => { if (!frm) return; if (frm.round < frm.total) nextFormationRound(); else { const cb=frm.onFinish, sc=frm.score; frm=null; closeModal('modal-formation'); cb(sc); } }, 450);
+}
+function abortFormation() { frm = null; closeModal('modal-formation'); }
+
+window.onload = function() { loadStore(); renderTitleScreen(); };
+</script>
+</body>
+</html>
